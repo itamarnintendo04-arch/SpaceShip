@@ -561,6 +561,10 @@
         : `<div class="small muted">${t('ask_email_body')}</div>
            <button class="btn small primary" id="s-email">✉️ ${t('add_email')}</button>`}
         <button class="btn small" id="s-key">🔑 ${t('save_key')}</button><div class="muted small">${t('save_key_note')}</div></div>`}
+      ${window.SS_DEV && !user.offline ? `<div class="sec"><h3>🧪 ${t('dev_token_t')}</h3><p class="muted small">${t('dev_token_note')}</p>
+        <div class="row"><input id="s-dtok" readonly dir="ltr" value="${t('loading')}" style="flex:1;font-family:ui-monospace,monospace"><button class="chip" id="s-dtok-copy">${t('copy')}</button></div>
+        <small class="muted" id="s-dtok-st"></small>
+        <div class="row wrap"><button class="btn small primary" id="s-dtok-site">🌐 ${t('dev_token_site')}</button><button class="btn small ghost" id="s-dtok-new">${t('dev_token_new')}</button></div></div>` : ''}
       <div class="sec"><h3>${t('accounts')}</h3>
         ${accs.map(a => `<div class="acc-row"><div class="avatar">${Art.avatar(a.avatar)}</div><div class="info"><b>${esc(a.name)}</b><br><small dir="ltr" style="color:var(--cyan)">@${esc(a.handle)}</small></div>
           ${user && a.id === user.id ? `<span class="chip">${t('current_acc')}</span>` : `<button class="btn small" data-switch="${esc(a.id)}">${t('switch_to')}</button>`}</div>`).join('')}
@@ -591,6 +595,15 @@
       on('#s-add', addAccount);
       on('#s-out', signOut);
       on('#s-key', saveLoginKey);
+      // SpaceShip Dev: the player's dev token, for downloading dev builds on the website's /dev
+      const dtok = m.querySelector('#s-dtok');
+      if (dtok) {
+        const showTok = r => { dtok.value = r.token; m.querySelector('#s-dtok-st').textContent = r.tester ? '✅ ' + t('dev_token_ok') : '⏳ ' + t('dev_token_wait'); };
+        Net.devMyToken(user, false).then(showTok).catch(() => { dtok.value = '—'; });
+        on('#s-dtok-copy', () => { if (/^SSDEV-/.test(dtok.value)) copy(dtok.value); });
+        on('#s-dtok-site', () => openUrl(String(appCfg.site_url || ('https://' + (window.SS_DOMAIN || 'spaceship-site.vercel.app'))).replace(/\/+$/, '') + '/dev'));
+        on('#s-dtok-new', () => { if (confirm(t('dev_token_new_q'))) Net.devMyToken(user, true).then(showTok).catch(e => toast(errText(e))); });
+      }
       m.querySelectorAll('[data-switch]').forEach(b => b.onclick = () => switchAccount(b.dataset.switch));
       m.querySelectorAll('[data-appicon]').forEach(b => b.onclick = async () => { await setAppIcon(b.dataset.appicon); openSettings(); });
       m.querySelectorAll('[data-theme-id]').forEach(b => b.onclick = () => {

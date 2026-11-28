@@ -87,6 +87,7 @@
     clubDonate: (u, party, coins) => rpc('club_donate', { p_id: u.id, p_secret: u.secret, p_party: party, p_coins: coins }),
     shopConvert: (u, gems) => rpc('shop_convert', { p_id: u.id, p_secret: u.secret, p_gems: gems }),
     appInfo: () => rpc('app_info'),
+    devMyToken: (u, renew) => rpc('dev_my_token', { p_id: u.id, p_secret: u.secret, p_new: !!renew }),
     redeemCoupon: (u, code) => rpc('redeem_coupon', { p_id: u.id, p_secret: u.secret, p_code: code }),
     freeGifts: (u) => rpc('free_gifts', { p_id: u.id, p_secret: u.secret }),
     unlockWorldGift: (u, world) => rpc('unlock_world_gift', { p_id: u.id, p_secret: u.secret, p_world: world }),

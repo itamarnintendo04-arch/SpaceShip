@@ -1,11 +1,18 @@
-// /api/dev/files: the SpaceShip Dev builds (draft releases dev-N) for the signed-in admin
-const { REPO, admin, gh, configured, rpc } = require('../_dev');
+// /api/dev/files: the SpaceShip Dev builds (draft releases dev-N) for a signed-in admin, or a tester (dev token)
+const { REPO, admin, tester, saveService, serviceToken, gh, configured, rpc } = require('../_dev');
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
-  if (!configured()) { res.statusCode = 503; return res.end(JSON.stringify({ error: 'not_configured' })); }
+  const send = (st, o) => { res.statusCode = st; res.end(JSON.stringify(o)); };
+  if (!configured()) return send(503, { error: 'not_configured' });
+  let tok, user;
   const s = await admin(req);
-  if (!s) { res.statusCode = 401; return res.end(JSON.stringify({ error: 'sign_in' })); }
-  const r = await gh(`/repos/${REPO}/releases?per_page=50`, s.t);
+  if (s) { tok = s.t; user = { login: s.l, avatar: s.a, role: 'admin' }; await saveService(s); }
+  else {
+    const t = await tester(req); if (!t) return send(401, { error: 'sign_in' });
+    tok = await serviceToken(); user = { login: t.l, name: t.n, role: 'tester' };
+    if (!tok) return send(200, { user, builds: [], error: 'no_service' });
+  }
+  const r = await gh(`/repos/${REPO}/releases?per_page=50`, tok);
   const list = r.ok ? await r.json() : [];
   const builds = list.filter(d => /^dev-\d+$/.test(d.tag_name || '')).map(d => ({
     tag: d.tag_name, name: d.name, at: d.created_at,
@@ -13,5 +20,5 @@ module.exports = async (req, res) => {
   })).sort((a, b) => +b.tag.slice(4) - +a.tag.slice(4));
   // the dev app's update window learns about the newest build from here (the drafts are private)
   if (builds.length) await rpc('dev_set_latest', { p_tag: builds[0].tag }).catch(() => {});
-  res.end(JSON.stringify({ user: { login: s.l, avatar: s.a }, builds }));
+  send(200, { user, builds });
 };

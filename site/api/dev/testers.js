@@ -1,0 +1,16 @@
+// /api/dev/testers: who may sign in on /dev with a dev token (admins only).
+//   GET -> testers and the players to choose from;  POST {handle, on} -> add / remove a tester
+const { admin, configured, rpc, readBody } = require('../_dev');
+module.exports = async (req, res) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
+  const send = (st, o) => { res.statusCode = st; res.end(JSON.stringify(o)); };
+  if (!configured()) return send(503, { error: 'not_configured' });
+  if (req.method !== 'GET' && req.headers['x-ss-dev'] !== '1') return send(403, { error: 'bad_request' });
+  const s = await admin(req); if (!s) return send(401, { error: 'sign_in' });
+  try {
+    if (req.method === 'GET') return send(200, { testers: await rpc('dev_testers_list') });
+    const b = await readBody(req);
+    await rpc('dev_tester_set', { p_handle: String(b.handle || ''), p_on: !!b.on, p_by: s.l });
+    return send(200, { testers: await rpc('dev_testers_list') });
+  } catch (e) { return send(400, { error: String(e.message).slice(0, 120) }); }
+};

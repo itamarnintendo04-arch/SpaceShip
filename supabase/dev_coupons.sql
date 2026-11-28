@@ -355,3 +355,85 @@ language sql stable security definer set search_path = '' as $$
       from public.game_events e where e.active and e.ends_at > now() and e.starts_at < now() + interval '7 days'), '[]'::jsonb))
   from public.app_config c where c.id = 1;
 $$;
+
+-- ---------- Testers: players who may download SpaceShip Dev on /dev with their own token ----------
+-- The dev app shows the player's dev token in Settings; on /dev they paste it instead of signing in with GitHub.
+-- A token only works for players an admin added to dev_testers (on /dev), and testers can only see and download the builds.
+-- The builds are private drafts, so the website downloads them with an admin's GitHub sign-in (dev_service, encrypted by the website).
+create table if not exists public.dev_testers (
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  added_by text, added_at timestamptz not null default now());
+create table if not exists public.dev_tokens (
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  token text not null unique, created_at timestamptz not null default now());
+create table if not exists public.dev_service (id integer primary key default 1 check (id = 1), secret text not null, by text, at timestamptz not null default now());
+alter table public.dev_testers enable row level security;
+alter table public.dev_tokens enable row level security;
+alter table public.dev_service enable row level security;
+
+-- the player's own dev token (made the first time; p_new makes a new one and the old stops working)
+create or replace function public.dev_my_token(p_id uuid, p_secret text, p_new boolean default false) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare v text;
+begin
+  perform public.ss_auth(p_id, p_secret);
+  if p_new then delete from public.dev_tokens where profile_id = p_id; end if;
+  select token into v from public.dev_tokens where profile_id = p_id;
+  if v is null then
+    v := 'SSDEV-' || upper(substr(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 1, 24));
+    insert into public.dev_tokens (profile_id, token) values (p_id, v);
+  end if;
+  return jsonb_build_object('token', v, 'tester', exists (select 1 from public.dev_testers where profile_id = p_id));
+end $$;
+
+-- the website: who owns this token, if they are a tester
+create or replace function public.dev_token_check(p_key text, p_token text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  perform public.ss_dev_auth(p_key);
+  select jsonb_build_object('id', p.id, 'handle', p.handle, 'name', p.name, 'avatar', p.avatar) into r
+  from public.dev_tokens t join public.dev_testers d on d.profile_id = t.profile_id join public.profiles p on p.id = t.profile_id
+  where t.token = upper(trim(coalesce(p_token, '')));
+  if r is null then raise exception 'bad_token'; end if;
+  return r;
+end $$;
+
+create or replace function public.dev_testers_list(p_key text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  return coalesce((select jsonb_agg(jsonb_build_object('handle', p.handle, 'name', p.name, 'added_by', d.added_by, 'added_at', d.added_at,
+    'has_token', exists (select 1 from public.dev_tokens t where t.profile_id = p.id)) order by d.added_at)
+    from public.dev_testers d join public.profiles p on p.id = d.profile_id), '[]'::jsonb);
+end $$;
+
+create or replace function public.dev_tester_set(p_key text, p_handle text, p_on boolean, p_by text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare v uuid;
+begin
+  perform public.ss_dev_auth(p_key);
+  select id into v from public.profiles where lower(handle) = lower(ltrim(trim(coalesce(p_handle, '')), '@'));
+  if v is null then raise exception 'no_player:%', p_handle; end if;
+  if p_on then insert into public.dev_testers (profile_id, added_by) values (v, left(p_by, 60)) on conflict do nothing;
+  else delete from public.dev_testers where profile_id = v; end if;
+end $$;
+
+create or replace function public.dev_service_set(p_key text, p_secret text, p_by text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  insert into public.dev_service (id, secret, by, at) values (1, p_secret, left(p_by, 60), now())
+  on conflict (id) do update set secret = excluded.secret, by = excluded.by, at = now();
+end $$;
+
+create or replace function public.dev_service_get(p_key text) returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  return (select secret from public.dev_service where id = 1);
+end $$;
+
+grant execute on function public.dev_my_token(uuid, text, boolean) to anon, authenticated;
+grant execute on function public.dev_token_check(text, text), public.dev_testers_list(text), public.dev_tester_set(text, text, boolean, text),
+  public.dev_service_set(text, text, text), public.dev_service_get(text) to anon;

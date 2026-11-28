@@ -22,7 +22,11 @@ function open(s) {
   } catch (e) { return null; }
 }
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(/;\s*/).filter(Boolean).map(p => { const i = p.indexOf('='); return [p.slice(0, i), decodeURIComponent(p.slice(i + 1))]; }));
-const setCookie = (res, name, val, maxAge) => res.setHeader('Set-Cookie', `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
+const setCookie = (res, name, val, maxAge) => {   // adds to the cookies already being set
+  const prev = res.headers ? res.headers['set-cookie'] : res.getHeader && res.getHeader('Set-Cookie');
+  const c = `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+  res.setHeader('Set-Cookie', prev ? [].concat(prev, c) : c);
+};
 const gh = (path, token, opts = {}) => fetch('https://api.github.com' + path, Object.assign({}, opts, {
   headers: Object.assign({ 'User-Agent': 'spaceship-site', Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token }, opts.headers || {}) }));
 // the signed-in admin, or null (checks the repository permission with GitHub every time)
@@ -45,4 +49,13 @@ async function rpc(fn, args) {
 }
 const readBody = req => new Promise(ok => { if (req.body !== undefined) return ok(typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body);
   let b = ''; req.on('data', c => { b += c; if (b.length > 200000) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { ok({}); } }); });
-module.exports = { REPO, COOKIE, seal, open, cookies, setCookie, gh, admin, origin, configured, rpc, devKey, readBody };
+// testers: players an admin added on /dev, signed in with the dev token from the SpaceShip Dev app (they can only see and download builds)
+const TCOOKIE = 'ss_devt';
+async function tester(req) {
+  const s = open(cookies(req)[TCOOKIE] || ''); if (!s || s.k !== 'tester') return null;
+  try { const p = await rpc('dev_token_check', { p_token: s.tok }); return { l: p.handle, n: p.name, tok: s.tok }; } catch (e) { return null; }   // checked every time
+}
+// the builds are private drafts: testers' downloads go through an admin's GitHub sign-in, saved (encrypted) when an admin opens /dev
+const saveService = s => rpc('dev_service_set', { p_secret: seal({ t: s.t, l: s.l, e: Date.now() + 365 * 864e5 }), p_by: s.l }).catch(() => {});
+async function serviceToken() { try { const x = open(await rpc('dev_service_get')); return x && x.t; } catch (e) { return null; } }
+module.exports = { REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };
