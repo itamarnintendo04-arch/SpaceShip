@@ -2087,10 +2087,18 @@
       <h3>${t('dev_upd_title', { v: esc(v) })}</h3>
       <p>${t('dev_upd_body')}</p>
       <p class="muted small" dir="ltr">${esc(APP_VERSION)} → ${esc(v)}</p>
-      <button class="btn primary big" id="up-ok">${t('dev_upd_ok')}</button>
-      <button class="btn ghost" id="up-site">${t('dev_upd_site')}</button>`, m => {
+      ${user && !user.offline ? `<div class="lbl">🧪 ${t('dev_token_t')}</div>
+        <div class="row"><input id="up-tok" readonly dir="ltr" value="${t('loading')}" style="flex:1;font-family:ui-monospace,monospace"><button class="chip" id="up-copy">${t('copy')}</button></div>
+        <small class="muted" id="up-tok-st"></small>` : ''}
+      <button class="btn primary big" id="up-site">🌐 ${t('dev_upd_site')}</button>
+      <button class="btn ghost" id="up-ok">${t('upd_later')}</button>`, m => {
       m.querySelector('#up-ok').onclick = () => { store.set('ss_upd_skip', { v, until: Date.now() + 24 * 3600e3 }); closeModal(); };
       m.querySelector('#up-site').onclick = () => openUrl(site + '/dev');
+      const tok = m.querySelector('#up-tok');
+      if (tok) {
+        Net.devMyToken(user, false).then(r => { tok.value = r.token; m.querySelector('#up-tok-st').textContent = r.tester ? '✅ ' + t('dev_token_ok') : '⏳ ' + t('dev_token_wait'); }).catch(() => { tok.value = '—'; });
+        m.querySelector('#up-copy').onclick = () => { if (/^SSDEV-/.test(tok.value)) copy(tok.value); };
+      }
     });
   }
   async function checkNewVersion() {
