@@ -25,6 +25,10 @@
   .build h3 { margin: 0 0 4px; display: flex; gap: 8px; align-items: center; } .build small { color: var(--dim); }
   .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .files a { padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(167,139,250,.45); color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; background: rgba(5,2,26,.5); }
+  .fl { display: inline-flex; border-radius: 12px; border: 1px solid rgba(167,139,250,.45); overflow: hidden; background: rgba(5,2,26,.5); }
+  .fl a { border: 0 !important; border-radius: 0 !important; background: none !important; }
+  .fl button { border: 0; border-inline-start: 1px solid rgba(167,139,250,.45); background: rgba(124,58,237,.3); color: #fff; padding: 0 12px; cursor: pointer; font-size: 15px; }
+  .fl button:hover { background: rgba(124,58,237,.6); }
   .files a small { color: var(--dim); font-weight: 500; margin-inline-start: 6px; }
   .err { color: #fb7185; font-weight: 700; } .ok { color: #4ade80; font-weight: 700; }
   [hidden] { display: none !important; }
@@ -105,7 +109,7 @@
     sub: 'גרסת הפיתוח הפרטית · רק למנהלי הריפו', gate: 'כדי להיכנס לאזור הפיתוח צריך להתחבר עם חשבון GitHub שמוגדר כמנהל (Admin) בריפו של SpaceShip.',
     gh: 'התחברות עם GitHub', denied: 'לחשבון {x} אין הרשאת מנהל בריפו.', error: 'ההתחברות נכשלה, נסו שוב.', setup: 'ההתחברות עם GitHub עוד לא הוגדרה באתר (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET ב-Vercel).',
     me: 'מחובר כ-{x}', out: 'התנתקות', none: 'אין עדיין גרסאות פיתוח.', newest: 'החדשה', loading: 'טוען…',
-    t_builds: '📦 גרסאות פיתוח', once: '🔗 קישור חד-פעמי', once_t: 'קישור חד-פעמי ל-{x}', once_d: 'עובד פעם אחת בלבד: הראשון שלוחץ "הורדה" מקבל את הקובץ, ואחר כך הקישור הופך לדף שגיאה. בתוקף ל-3 ימים.', copy: 'העתקה', copied: 'הועתק ✓', links: 'קישורים חד-פעמיים', l_used: 'נוצל {x}', l_open: 'פעיל עד {x}', l_exp: 'פג תוקף', lock_to: 'רק מהמכשיר של:', lock_any: 'כל מכשיר', locked_to: '🔒 רק מהטלפון של @{x} ({m})', e_no_device: 'ל-@{x} אין מכשיר רשום במשחק', t_coupons: '🎁 קופונים', maker: 'קופון חדש', all: 'כל הקופונים', search: 'חיפוש קופון או שחקן…',
+    t_builds: '📦 גרסאות פיתוח', once: '🔗 קישור חד-פעמי', once_t: 'קישור חד-פעמי ל-{x}', once_d: 'עובד פעם אחת בלבד: הראשון שלוחץ "הורדה" מקבל את הקובץ, ואחר כך הקישור הופך לדף שגיאה. בתוקף ל-3 ימים.', copy: 'העתקה', copied: 'הועתק ✓', links: 'קישורים חד-פעמיים', l_used: 'נוצל {x}', l_open: 'פעיל עד {x}', l_exp: 'פג תוקף', lock_to: 'רק מהמכשיר של:', once_hint: 'לחיצה על 🔗 ליד קובץ יוצרת לו קישור חד-פעמי.', lock_any: 'כל מכשיר', locked_to: '🔒 רק מהטלפון של @{x} ({m})', e_no_device: 'ל-@{x} אין מכשיר רשום במשחק', t_coupons: '🎁 קופונים', maker: 'קופון חדש', all: 'כל הקופונים', search: 'חיפוש קופון או שחקן…',
     code: 'קוד', random: 'אקראי', coins: 'מטבעות', gems: 'יהלומים', amt_hint: 'אפשר לכתוב 5K, 2M, 1B, 1T', note: 'הודעה לשחקן (לא חובה)', max: 'מספר מימושים (ריק = בלי הגבלה)',
     ships: 'חלליות קיימות', ships_hint: 'אפשר לבחור כמה שרוצים', picked: 'נבחרו: {n}', design: 'עיצוב חללית חדשה', design_on: 'להוסיף חללית בעיצוב שלי', design_hint: 'כל שחקן שמממש מקבל עותק משלו של החללית.',
     d_name: 'שם החללית', shape: 'צורה', c_body: 'גוף', c_accent: 'צבע משני', c_glow: 'זוהר', aura: 'הילה', fx: 'אפקט', gun: 'סוג ירייה', mirror: 'מראה (סטיקרים בשני הצדדים)', none_o: 'בלי',
@@ -119,7 +123,7 @@
     sub: 'The private development area · repository admins only', gate: 'To enter the development area, sign in with a GitHub account that is an Admin of the SpaceShip repository.',
     gh: 'Sign in with GitHub', denied: 'The account {x} is not an admin of the repository.', error: 'Sign-in failed, please try again.', setup: 'GitHub sign-in is not set up on the website yet (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET in Vercel).',
     me: 'Signed in as {x}', out: 'Sign out', none: 'No development builds yet.', newest: 'newest', loading: 'Loading…',
-    t_builds: '📦 Dev builds', once: '🔗 One-time link', once_t: 'One-time link for {x}', once_d: 'Works only once: the first person who presses Download gets the file, then the link becomes an error page. Valid for 3 days.', copy: 'Copy', copied: 'Copied ✓', links: 'One-time links', l_used: 'Used {x}', l_open: 'Active until {x}', l_exp: 'Expired', lock_to: 'Only from the device of:', lock_any: 'Any device', locked_to: '🔒 Only from @{x}\'s phone ({m})', e_no_device: '@{x} has no device registered in the game', t_coupons: '🎁 Coupons', maker: 'New coupon', all: 'All coupons', search: 'Search a coupon or a player…',
+    t_builds: '📦 Dev builds', once: '🔗 One-time link', once_t: 'One-time link for {x}', once_d: 'Works only once: the first person who presses Download gets the file, then the link becomes an error page. Valid for 3 days.', copy: 'Copy', copied: 'Copied ✓', links: 'One-time links', l_used: 'Used {x}', l_open: 'Active until {x}', l_exp: 'Expired', lock_to: 'Only from the device of:', once_hint: 'Press 🔗 next to a file to make a one-time link for it.', lock_any: 'Any device', locked_to: '🔒 Only from @{x}\'s phone ({m})', e_no_device: '@{x} has no device registered in the game', t_coupons: '🎁 Coupons', maker: 'New coupon', all: 'All coupons', search: 'Search a coupon or a player…',
     code: 'Code', random: 'Random', coins: 'Coins', gems: 'Diamonds', amt_hint: 'You can write 5K, 2M, 1B, 1T', note: 'Message to the player (optional)', max: 'Number of uses (empty = no limit)',
     ships: 'Existing ships', ships_hint: 'Pick as many as you like', picked: 'Picked: {n}', design: 'Design a new ship', design_on: 'Add a ship I design', design_hint: 'Every player who redeems it gets their own copy of the ship.',
     d_name: 'Ship name', shape: 'Shape', c_body: 'Body', c_accent: 'Accent', c_glow: 'Glow', aura: 'Aura', fx: 'Effect', gun: 'Shot', mirror: 'Mirror (stickers on both sides)', none_o: 'None',
@@ -152,12 +156,12 @@
     if (st !== 200) return gate();
     $('list').hidden = false; $('gate').hidden = true;
     $('me').innerHTML = (d.user.avatar ? '<img src="' + esc(d.user.avatar) + '" alt="">' : '') + esc(T.me.replace('{x}', '@' + d.user.login));
-    $('builds').innerHTML = (d.builds.length ? '<div class="card2" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px"><span>🔒 ' + T.lock_to + '</span><select class="in" id="lock-p" style="margin:0;width:auto;flex:1"><option value="">' + T.lock_any + '</option></select></div>' : '') +
+    $('builds').innerHTML = (d.builds.length ? '<div class="card2" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px"><span>🔒 ' + T.lock_to + '</span><select class="in" id="lock-p" style="margin:0;width:auto;flex:1"><option value="">' + T.lock_any + '</option></select><div class="hint" style="flex-basis:100%">' + T.once_hint + '</div></div>' : '') +
       (d.builds.length ? d.builds.map(function (b, i) {
       return '<div class="build' + (i ? '' : ' new') + '"><h3>' + esc(b.tag) + (i ? '' : ' <span class="tag" style="background:#ea580c;color:#fff;font-size:11px;padding:2px 8px;border-radius:999px">' + T.newest + '</span>') + '</h3>' +
         '<small>' + new Date(b.at).toLocaleString(he ? 'he' : 'en') + '</small><div class="files">' +
-        b.files.map(function (f) { return '<a href="/api/dev/download?id=' + f.id + '">' + esc(kind(f.name)) + ' <small>' + mb(f.size) + '</small></a>' +
-          '<button class="sm" data-once="' + f.id + '" data-name="' + esc(f.name) + '" data-size="' + f.size + '" data-tag="' + esc(b.tag) + '">' + T.once + '</button>'; }).join('') + '</div><div data-oncebox></div></div>';
+        b.files.map(function (f) { return '<span class="fl"><a href="/api/dev/download?id=' + f.id + '">' + esc(kind(f.name)) + ' <small>' + mb(f.size) + '</small></a>' +
+          '<button data-once="' + f.id + '" data-name="' + esc(f.name) + '" data-size="' + f.size + '" data-tag="' + esc(b.tag) + '" title="' + esc(T.once) + '">🔗</button></span>'; }).join('') + '</div><div data-oncebox></div></div>';
     }).join('') + '<h3 id="links-t" style="margin:22px 0 8px"></h3><div id="links"></div>' : '<p>' + T.none + '</p>');
     loadLinks(); loadLockPlayers();
     tab(startTab);

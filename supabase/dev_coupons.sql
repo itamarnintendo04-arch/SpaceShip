@@ -328,3 +328,30 @@ begin
   return jsonb_build_object('asset', l.asset_id, 'secret', l.secret, 'name', l.name);
 end $$;
 grant execute on function public.dev_link_use(text, text, text) to anon;
+
+-- ---------- The newest SpaceShip Dev build, for the update window in the dev app ----------
+-- The draft releases are private, so the app cannot see them: the website writes the newest dev-N here
+-- whenever an admin opens /dev (and it only ever goes up). app_info() hands it to the app.
+alter table public.app_config add column if not exists dev_version text;
+alter table public.app_config add column if not exists dev_version_at timestamptz;
+
+create or replace function public.dev_set_latest(p_key text, p_tag text) returns text
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  if coalesce(p_tag, '') !~ '^dev-\d{1,6}$' then raise exception 'bad_tag'; end if;
+  update public.app_config set dev_version = p_tag, dev_version_at = now()
+    where id = 1 and (dev_version is null or substr(dev_version, 5)::integer < substr(p_tag, 5)::integer);
+  return (select dev_version from public.app_config where id = 1);
+end $$;
+grant execute on function public.dev_set_latest(text, text) to anon;
+
+create or replace function public.app_info() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'site_url', c.site_url, 'update_message', c.update_message, 'dev_version', c.dev_version,
+    'events', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'title', e.title, 'body', e.body, 'coins_mult', e.coins_mult,
+        'gems_per_win', e.gems_per_win, 'starts_at', e.starts_at, 'ends_at', e.ends_at, 'color', e.color, 'min_version', e.min_version) order by e.starts_at)
+      from public.game_events e where e.active and e.ends_at > now() and e.starts_at < now() + interval '7 days'), '[]'::jsonb))
+  from public.app_config c where c.id = 1;
+$$;

@@ -2057,7 +2057,31 @@
   }
   // a newer version on the website: offer it (once when the app opens, again at most every 30 minutes; "Later" waits a day per version)
   let newestAt = 0, newestV = null;
+  // SpaceShip Dev: the newest dev-N comes from the server (the website writes it when an admin opens /dev).
+  // The drafts are private, so the window only says a new build is out; an admin downloads it on /dev and sends one-time links.
+  async function checkDevVersion() {
+    if (!IS_APP || Date.now() - newestAt < 30 * 60000) return;
+    newestAt = Date.now();
+    let v = appCfg && appCfg.dev_version;
+    try { const info = await Net.appInfo(); if (info) v = info.dev_version; } catch (e) { /* offline: the last known one */ }
+    const num = x => +((/^dev-(\d+)$/.exec(String(x || '')) || [])[1] || 0);
+    if (!(num(v) > num(APP_VERSION))) return;
+    const skip = store.get('ss_upd_skip', null);
+    if (skip && skip.v === v && skip.until > Date.now()) return;
+    if (current === 'game' || current === 'loading' || !$('#modal').classList.contains('hidden')) { newestAt = 0; return; }
+    const site = String((appCfg && appCfg.site_url) || ('https://' + (window.SS_DOMAIN || 'spaceship-site.vercel.app'))).replace(/\/+$/, '');
+    modal(`<div class="upd-art">${Art.icon('download')}</div>
+      <h3>${t('dev_upd_title', { v: esc(v) })}</h3>
+      <p>${t('dev_upd_body')}</p>
+      <p class="muted small" dir="ltr">${esc(APP_VERSION)} → ${esc(v)}</p>
+      <button class="btn primary big" id="up-ok">${t('dev_upd_ok')}</button>
+      <button class="btn ghost" id="up-site">${t('dev_upd_site')}</button>`, m => {
+      m.querySelector('#up-ok').onclick = () => { store.set('ss_upd_skip', { v, until: Date.now() + 24 * 3600e3 }); closeModal(); };
+      m.querySelector('#up-site').onclick = () => openUrl(site + '/dev');
+    });
+  }
   async function checkNewVersion() {
+    if (window.SS_DEV) return checkDevVersion();
     if (!IS_APP || !/^\d/.test(APP_VERSION) || Date.now() - newestAt < 30 * 60000) return;
     newestAt = Date.now();
     try {
