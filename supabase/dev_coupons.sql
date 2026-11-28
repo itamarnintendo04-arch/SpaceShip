@@ -177,7 +177,7 @@ grant execute on function public.dev_coupons(text), public.dev_coupon_create(tex
 -- (SS_DEV_KEY in Vercel, when set, is used instead). It is registered once with dev_key_claim, and only while
 -- a 'pending' row is open (put there by hand, for 2 hours). If a key is already registered, claiming is refused,
 -- so a successful claim from the website proves the website's key is the only one.
--- To change the key (e.g. a new GitHub client secret): delete from dev_keys; insert into dev_keys(hash) values ('pending');
+-- To change the key (e.g. a new GitHub client secret): delete from dev_keys where true; insert into dev_keys(hash) values ('pending');
 -- then open https://spaceship-site.vercel.app/api/dev/claim once.
 create or replace function public.dev_key_claim(p_key text) returns boolean
 language plpgsql volatile security definer set search_path = '' as $$
@@ -186,7 +186,7 @@ begin
   if exists (select 1 from public.dev_keys where hash = encode(sha256(convert_to(p_key, 'UTF8')), 'hex')) then return true; end if;
   if exists (select 1 from public.dev_keys where hash <> 'pending') then raise exception 'already_claimed'; end if;
   if not exists (select 1 from public.dev_keys where hash = 'pending' and created_at > now() - interval '2 hours') then raise exception 'claim_closed'; end if;
-  delete from public.dev_keys;
+  delete from public.dev_keys where hash = 'pending';
   insert into public.dev_keys(hash) values (encode(sha256(convert_to(p_key, 'UTF8')), 'hex'));
   return true;
 end $$;
