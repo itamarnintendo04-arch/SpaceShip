@@ -264,3 +264,67 @@ end $$;
 
 grant execute on function public.dev_link_create(text, jsonb), public.dev_links_list(text), public.dev_link_state(text, text),
   public.dev_link_use(text, text), public.dev_link_release(text, text) to anon;
+
+-- A link can be locked to a player: then only a phone of the model that player's account uses in the game
+-- (devices.model, e.g. "samsung SM-G991B") can download. The page reads the phone's model in the browser.
+alter table public.dev_links add column if not exists player text;
+alter table public.dev_links add column if not exists models text[];
+
+create or replace function public.dev_link_create(p_key text, p jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare h integer; v_player text; v_models text[];
+begin
+  perform public.ss_dev_auth(p_key);
+  if coalesce(p->>'id', '') !~ '^[A-Za-z0-9_-]{20,64}$' or coalesce(p->>'asset', '') !~ '^\d+$' then raise exception 'bad_link'; end if;
+  h := greatest(1, least(24 * 14, coalesce((p->>'hours')::integer, 72)));
+  v_player := nullif(lower(ltrim(trim(coalesce(p->>'player', '')), '@')), '');
+  if v_player is not null then
+    if not exists (select 1 from public.profiles where lower(handle) = v_player) then raise exception 'no_player:%', v_player; end if;
+    v_models := array(select distinct d.model from public.devices d join public.profiles pr on pr.id = d.profile_id
+                      where lower(pr.handle) = v_player and coalesce(d.model, '') <> '');
+    if cardinality(v_models) = 0 then raise exception 'no_device:%', v_player; end if;
+  end if;
+  insert into public.dev_links (id, asset_id, name, size, tag, secret, created_by, expires_at, player, models)
+  values (p->>'id', (p->>'asset')::bigint, left(coalesce(p->>'name', 'file'), 120), nullif(p->>'size', '')::bigint, left(p->>'tag', 40),
+          p->>'secret', left(p->>'by', 60), now() + make_interval(hours => h), v_player, v_models);
+  return jsonb_build_object('id', p->>'id', 'player', v_player, 'models', to_jsonb(v_models));
+end $$;
+
+create or replace function public.dev_links_list(p_key text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'size', size, 'tag', tag, 'by', created_by, 'created_at', created_at,
+    'expires_at', expires_at, 'used_at', used_at, 'player', player, 'models', to_jsonb(models)) order by created_at desc)
+    from (select * from public.dev_links order by created_at desc limit 50) l), '[]'::jsonb);
+end $$;
+
+create or replace function public.dev_link_state(p_key text, p_id text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare l public.dev_links;
+begin
+  perform public.ss_dev_auth(p_key);
+  select * into l from public.dev_links where id = p_id;
+  if l.id is null then return jsonb_build_object('state', 'missing'); end if;
+  return jsonb_build_object('state', case when l.used_at is not null then 'used' when l.expires_at <= now() then 'expired' else 'ok' end,
+    'name', l.name, 'size', l.size, 'tag', l.tag, 'locked', l.models is not null);
+end $$;
+
+-- p_model: the phone's model as the browser reports it (e.g. "SM-G991B"); a wrong phone does not use the link up
+drop function if exists public.dev_link_use(text, text);
+create or replace function public.dev_link_use(p_key text, p_id text, p_model text default null) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare l public.dev_links; m text := lower(trim(coalesce(p_model, '')));
+begin
+  perform public.ss_dev_auth(p_key);
+  select * into l from public.dev_links where id = p_id;
+  if l.id is null or l.used_at is not null or l.expires_at <= now() then raise exception 'link_used'; end if;
+  if l.models is not null and (length(m) < 4 or m in ('k', 'android') or not exists (
+       select 1 from unnest(l.models) x where lower(x) like '%' || m || '%' or m like '%' || lower(regexp_replace(x, '^\S+\s+', '')) || '%')) then
+    raise exception 'wrong_device';
+  end if;
+  update public.dev_links set used_at = now() where id = p_id and used_at is null returning * into l;
+  if l.id is null then raise exception 'link_used'; end if;
+  return jsonb_build_object('asset', l.asset_id, 'secret', l.secret, 'name', l.name);
+end $$;
+grant execute on function public.dev_link_use(text, text, text) to anon;

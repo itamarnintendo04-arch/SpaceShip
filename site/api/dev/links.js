@@ -1,6 +1,7 @@
 // /api/dev/links: one-time download links for SpaceShip Dev files (admins only).
 //   GET              -> the latest links and whether they were used
-//   POST {asset, name, size, tag, hours} -> a new link: https://<site>/get/<id>
+//   POST {asset, name, size, tag, hours, player} -> a new link: https://<site>/get/<id>
+//   player (optional): only a phone of the model that player uses in the game can download
 // The admin's GitHub token goes into the link's row encrypted with the website's key (needed to fetch a private draft file later).
 const crypto = require('crypto');
 const { admin, configured, rpc, readBody, seal, origin } = require('../_dev');
@@ -15,8 +16,8 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') return send(405, { error: 'method' });
     const b = await readBody(req), id = crypto.randomBytes(18).toString('base64url');
     const hours = Math.max(1, Math.min(336, +b.hours || 72));
-    await rpc('dev_link_create', { p: { id, asset: String(b.asset || ''), name: String(b.name || 'file'), size: String(+b.size || ''), tag: String(b.tag || ''),
-      hours, by: s.l, secret: seal({ t: s.t, a: String(b.asset), e: Date.now() + hours * 3600e3 + 600e3 }) } });
-    return send(200, { id, url: origin(req) + '/get/' + id });
+    const made = await rpc('dev_link_create', { p: { id, asset: String(b.asset || ''), name: String(b.name || 'file'), size: String(+b.size || ''), tag: String(b.tag || ''),
+      hours, by: s.l, player: String(b.player || ''), secret: seal({ t: s.t, a: String(b.asset), e: Date.now() + hours * 3600e3 + 600e3 }) } });
+    return send(200, { id, url: origin(req) + '/get/' + id, player: made.player, models: made.models });
   } catch (e) { return send(400, { error: String(e.message).slice(0, 120) }); }
 };
