@@ -191,3 +191,76 @@ begin
   return true;
 end $$;
 grant execute on function public.dev_key_claim(text) to anon;
+
+-- ---------- One-time download links for SpaceShip Dev files (/dev → "one-time link") ----------
+-- The admin makes a link for one file; the first person who presses Download gets it, then the link is dead.
+-- secret: the admin's GitHub token, encrypted by the website (only the website can open it) - needed because the files are in private draft releases.
+create table if not exists public.dev_links (
+  id text primary key,
+  asset_id bigint not null,
+  name text not null,
+  size bigint,
+  tag text,
+  secret text not null,
+  created_by text,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+alter table public.dev_links enable row level security;   -- only through the functions below
+
+create or replace function public.dev_link_create(p_key text, p jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare h integer;
+begin
+  perform public.ss_dev_auth(p_key);
+  if coalesce(p->>'id', '') !~ '^[A-Za-z0-9_-]{20,64}$' or coalesce(p->>'asset', '') !~ '^\d+$' then raise exception 'bad_link'; end if;
+  h := greatest(1, least(24 * 14, coalesce((p->>'hours')::integer, 72)));
+  insert into public.dev_links (id, asset_id, name, size, tag, secret, created_by, expires_at)
+  values (p->>'id', (p->>'asset')::bigint, left(coalesce(p->>'name', 'file'), 120), nullif(p->>'size', '')::bigint, left(p->>'tag', 40),
+          p->>'secret', left(p->>'by', 60), now() + make_interval(hours => h));
+  return jsonb_build_object('id', p->>'id');
+end $$;
+
+-- the admin's list (newest first), without the secrets
+create or replace function public.dev_links_list(p_key text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'size', size, 'tag', tag, 'by', created_by, 'created_at', created_at,
+    'expires_at', expires_at, 'used_at', used_at) order by created_at desc) from (select * from public.dev_links order by created_at desc limit 50) l), '[]'::jsonb);
+end $$;
+
+-- what the link page shows (does not use the link up)
+create or replace function public.dev_link_state(p_key text, p_id text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare l public.dev_links;
+begin
+  perform public.ss_dev_auth(p_key);
+  select * into l from public.dev_links where id = p_id;
+  if l.id is null then return jsonb_build_object('state', 'missing'); end if;
+  return jsonb_build_object('state', case when l.used_at is not null then 'used' when l.expires_at <= now() then 'expired' else 'ok' end,
+    'name', l.name, 'size', l.size, 'tag', l.tag);
+end $$;
+
+-- uses the link up (only the first call wins) and hands the website the encrypted token
+create or replace function public.dev_link_use(p_key text, p_id text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare l public.dev_links;
+begin
+  perform public.ss_dev_auth(p_key);
+  update public.dev_links set used_at = now() where id = p_id and used_at is null and expires_at > now() returning * into l;
+  if l.id is null then raise exception 'link_used'; end if;
+  return jsonb_build_object('asset', l.asset_id, 'secret', l.secret, 'name', l.name);
+end $$;
+
+-- if GitHub failed right after, the link works again
+create or replace function public.dev_link_release(p_key text, p_id text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public.ss_dev_auth(p_key);
+  update public.dev_links set used_at = null where id = p_id and used_at > now() - interval '2 minutes';
+end $$;
+
+grant execute on function public.dev_link_create(text, jsonb), public.dev_links_list(text), public.dev_link_state(text, text),
+  public.dev_link_use(text, text), public.dev_link_release(text, text) to anon;

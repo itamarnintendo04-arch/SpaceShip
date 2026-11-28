@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpaceShip Dev</title>
+<meta name="theme-color" content="#05021a">
+<link rel="icon" href="/img/icon-256.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .gc { width: min(440px, 100%); text-align: center; padding: 30px 22px; border-radius: 24px; background: var(--card); border: 1px solid var(--line2); }
+  .gc img.ic { width: 88px; height: 88px; border-radius: 22px; }
+  .gc h1 { margin: 14px 0 4px; font-size: 26px; } .gc .tag { background: #ea580c; color: #fff; font-weight: 900; font-size: 12px; padding: 3px 9px; border-radius: 999px; vertical-align: middle; }
+  .gc p { color: var(--muted); }
+  .file { margin: 16px 0; padding: 12px; border-radius: 14px; background: rgba(5,2,26,.6); font-weight: 800; } .file small { display: block; color: var(--dim); font-weight: 500; margin-top: 3px; }
+  .dl { width: 100%; padding: 15px; border-radius: 16px; border: 0; background: linear-gradient(135deg, #7c3aed, #ea580c); color: #fff; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
+  .dl:disabled { opacity: .55; }
+  .big { font-size: 64px; margin: 6px 0; }
+  .warn { font-size: 13px; color: #fdba74; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap"><div class="gc">
+  <div id="v-load"><p id="t-load"></p></div>
+  <div id="v-ok" hidden>
+    <img class="ic" src="/img/icon-256.png" alt="">
+    <h1>SpaceShip <span class="tag">DEV</span></h1>
+    <p id="t-sub"></p>
+    <div class="file" id="file"></div>
+    <button class="dl" id="go"></button>
+    <p class="warn" id="t-once"></p>
+  </div>
+  <div id="v-done" hidden><div class="big">🚀</div><h1 id="t-done"></h1><p id="t-done-sub"></p></div>
+  <div id="v-err" hidden><div class="big">⛔</div><h1 id="t-err"></h1><p id="t-err-sub"></p></div>
+</div></main>
+<script>
+  // a one-time download link for SpaceShip Dev: works for the first person who presses Download, then shows an error
+  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  var T = he ? {
+    load: 'טוען…', sub: 'גרסת הפיתוח הפרטית של SpaceShip', go: '⬇️ הורדה', going: 'מכין את ההורדה…', once: 'הקישור הזה עובד פעם אחת בלבד: אחרי ההורדה הוא נסגר.',
+    done: 'ההורדה התחילה!', done_sub: 'הקישור נסגר עכשיו. אחרי ההתקנה נכנסים עם החשבון הקיים שלך (מפתח כניסה) - לא פותחים חשבון חדש.',
+    used: 'הקישור כבר נוצל', used_sub: 'הקישור הזה עבד פעם אחת וכבר לא פעיל.', expired: 'פג תוקף הקישור', expired_sub: 'הקישור הזה כבר לא פעיל.',
+    missing: 'הקישור לא קיים', missing_sub: 'בדקו שהעתקתם את כל הקישור.', fail: 'משהו השתבש', fail_sub: 'נסו שוב בעוד רגע - הקישור עדיין פעיל.'
+  } : {
+    load: 'Loading…', sub: 'The private development version of SpaceShip', go: '⬇️ Download', going: 'Preparing the download…', once: 'This link works only once: after the download it closes.',
+    done: 'The download started!', done_sub: 'The link is now closed. After installing, sign in with your existing account (login key) - do not create a new one.',
+    used: 'This link was already used', used_sub: 'It worked once and is no longer active.', expired: 'This link expired', expired_sub: 'It is no longer active.',
+    missing: 'This link does not exist', missing_sub: 'Check that you copied the whole link.', fail: 'Something went wrong', fail_sub: 'Try again in a moment - the link still works.'
+  };
+  if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var id = (location.pathname.split('/')[2] || new URLSearchParams(location.search).get('id') || '').trim();
+  $('t-load').textContent = T.load; $('t-sub').textContent = T.sub; $('go').textContent = T.go; $('t-once').textContent = T.once;
+  $('t-done').textContent = T.done; $('t-done-sub').textContent = T.done_sub;
+  function view(v) { ['load', 'ok', 'done', 'err'].forEach(function (x) { $('v-' + x).hidden = x !== v; }); }
+  function err(k) { $('t-err').textContent = T[k]; $('t-err-sub').textContent = T[k + '_sub']; view('err'); }
+  var KIND = [[/\.ipa$/i, 'iPhone'], [/\.apk$/i, 'Android'], [/setup.*\.exe$/i, 'Windows'], [/portable.*\.exe$/i, 'Windows Portable'], [/\.dmg$/i, 'macOS'], [/\.appimage$/i, 'Linux']];
+  var kind = function (n) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(n)) return KIND[i][1]; return ''; };
+  fetch('/api/dev/once?id=' + encodeURIComponent(id), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.state !== 'ok') return err(d.state === 'used' ? 'used' : d.state === 'expired' ? 'expired' : 'missing');
+    $('file').innerHTML = esc(kind(d.name) || d.name) + (d.tag ? ' · ' + esc(d.tag) : '') + '<small dir="ltr">' + esc(d.name) + (d.size ? ' · ' + (d.size / 1048576).toFixed(1) + ' MB' : '') + '</small>';
+    view('ok');
+  }).catch(function () { err('fail'); });
+  $('go').onclick = function () {
+    var b = $('go'); b.disabled = true; b.textContent = T.going;
+    fetch('/api/dev/once', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) })
+      .then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {
+        if (x[0] === 200 && x[1].url) { view('done'); location.href = x[1].url; return; }
+        if (x[0] === 410) return err('used');
+        b.disabled = false; b.textContent = T.go; err('fail'); setTimeout(function () { view('ok'); }, 2500);
+      }).catch(function () { b.disabled = false; b.textContent = T.go; err('fail'); setTimeout(function () { view('ok'); }, 2500); });
+  };
+</script>
+</body>
+</html>

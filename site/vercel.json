@@ -36,6 +36,10 @@
     {
       "source": "/dev/coupons",
       "destination": "/dev.html"
+    },
+    {
+      "source": "/get/:id",
+      "destination": "/get.html"
     }
   ],
   "headers": [
