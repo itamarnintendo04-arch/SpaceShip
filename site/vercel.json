@@ -35,11 +35,11 @@
     },
     {
       "source": "/dev/coupons",
-      "destination": "/dev.html"
+      "destination": "/dev"
     },
     {
       "source": "/get/:id",
-      "destination": "/get.html"
+      "destination": "/get"
     }
   ],
   "headers": [
