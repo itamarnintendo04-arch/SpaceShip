@@ -53,7 +53,7 @@
     pushOff: u => rpc('push_unsubscribe_all', { p_id: u.id, p_secret: u.secret }),
     async pushSend(u, kind, o = {}) {
       const body = JSON.stringify(Object.assign({ id: u.id, secret: u.secret, kind }, o));
-      const site = 'https://' + (window.SS_DOMAIN || 'spaceship-site.vercel.app') + '/api/push/send';
+      const site = 'https://' + (window.SS_DOMAIN || 'spaceship-site.vercel.app') + (window.SS_DEV ? '/api/push-dev/send' : '/api/push/send');   // SpaceShip Dev: its own server's notifications
       for (const url of [site, C.SUPABASE_URL + '/functions/v1/push/send']) {
         try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); return await r.json(); } catch (e) { /* try the next way */ }
       }

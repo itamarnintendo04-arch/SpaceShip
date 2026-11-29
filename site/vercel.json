@@ -18,6 +18,10 @@
       "destination": "https://unpzeskbzovolyqsqzna.supabase.co/functions/v1/push/:path*"
     },
     {
+      "source": "/api/push-dev/:path*",
+      "destination": "https://blbossglibbqqsbucqov.supabase.co/functions/v1/push/:path*"
+    },
+    {
       "source": "/notify",
       "destination": "/notify.html"
     },

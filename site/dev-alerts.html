@@ -1,0 +1,183 @@
+<!doctype html>
+<!-- SpaceShip Dev notifications: like notify.html, but for the SpaceShip Dev server (own push keys, own service worker scope /dev-alerts) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpaceShip Dev notifications</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05021a">
+<link rel="icon" href="/img/dev-alerts-192.png">
+<link rel="manifest" href="/dev-alerts.webmanifest">
+<link rel="apple-touch-icon" href="/img/dev-alerts-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SpaceShip Alerts">
+<meta name="application-name" content="SpaceShip Alerts">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .np { min-height: 100vh; display: grid; place-items: center; padding: 68px 16px 24px; text-align: center; }
+  .nc { width: min(460px, 100%); padding: 28px 20px; border-radius: var(--r); background: var(--card); border: 1px solid var(--cyan); }
+  .nc img { border-radius: 22px; }
+  .nc .btn { width: 100%; margin-top: 10px; }
+  .nc .st { min-height: 22px; margin-top: 12px; font-weight: 700; }
+  .nc .st.ok { color: #4ade80; } .nc .st.err { color: #fb7185; }
+  .nc ol { text-align: start; color: var(--muted); }
+  .acct { display: flex; align-items: center; gap: 12px; text-align: start; padding: 12px; margin: 6px 0 4px; border-radius: 16px; background: rgba(34,211,238,.08); border: 1px solid var(--line2); }
+  .acct .av { font-size: 30px; } .acct div { flex: 1; display: flex; flex-direction: column; } .acct small { color: var(--muted); } .acct span[dir] { color: var(--cyan); font-size: 14px; }
+  .acct { cursor: pointer; } .acct input { width: 22px; height: 22px; accent-color: #22d3ee; flex: none; }
+  .acct .on { font-size: 12px; font-weight: 800; color: #04121a; background: #4ade80; border-radius: 999px; padding: 2px 8px; }
+  #need h2 { margin: 8px 0 4px; }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+  .login input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line2); background: rgba(5,2,26,.7); color: #fff; font-size: 16px; }
+  .small { font-size: 13px; }
+  [hidden] { display: none !important; }
+  .np-top { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); inset-inline-end: 14px; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="np-top"><div class="lang-wrap">
+  <button class="lang" id="lang" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15.5 0 18M12 3c-2.5 2.5-2.5 15.5 0 18"/></svg><span id="lang-code">EN</span>
+  </button>
+  <ul class="lang-menu" id="lang-menu" role="listbox" hidden></ul>
+</div></div>
+<main class="np"><div class="nc">
+  <img src="/img/dev-alerts-192.png" alt="" width="84" height="84" style="border-radius:20px">
+  <div style="margin:6px 0 -4px"><span style="background:#ea580c;color:#fff;font-weight:900;font-size:12px;padding:3px 10px;border-radius:999px">DEV</span></div>
+  <h1 data-k="np_title">SpaceShip notifications</h1>
+  <p class="sub" data-k="np_sub">Get a notification when a friend calls you to play, when your party chats or calls everyone in, even when the game is closed.</p>
+  <div id="need" hidden>
+    <h2 data-k="np_need_title">Turn on from the game</h2>
+    <p class="sub" data-k="np_need_sub">SpaceShip Alerts works only with the SpaceShip game on this device. Open SpaceShip → Settings → Notifications.</p>
+    <p class="st err" id="noapp" data-k="np_not_installed" hidden>SpaceShip isn't installed on this device.</p>
+    <a class="btn primary" id="openapp" href="/open?app=dev" data-k="np_open_app">Open SpaceShip</a>
+    <a class="btn ghost" href="/" data-k="np_get_app">Get SpaceShip (free)</a>
+  </div>
+  <div id="pick" hidden>
+    <p class="sub" data-k="np_choose">Which accounts get notifications on this device?</p>
+    <div id="accts"></div>
+  </div>
+  <div id="ios" hidden><p class="sub" data-k="np_ios">On iPhone, notifications from a website work after you add it to the Home Screen:</p>
+    <ol><li data-k="np_ios1">Tap Share in Safari</li><li data-k="np_ios2">Choose “Add to Home Screen”</li><li data-k="np_ios3">Open SpaceShip from the new icon and tap the button again</li></ol></div>
+  <button class="btn primary" id="go" data-k="np_save" hidden>Save</button>
+  <p class="sub small" id="each" data-k="np_each" hidden>Every device turns its own notifications on.</p>
+  <div class="st" id="st"></div>
+  <a class="btn ghost" id="back" href="/open?app=dev" data-k="np_back" hidden>Back to the game</a>
+</div></main>
+<script src="/i18n.js"></script>
+<script>
+
+  var L = window.SITE_I18N || {}, LANGS = window.SITE_LANGS || [], lang = 'en', q = new URLSearchParams(location.search);
+  var notifLang = (q.get('lang') || '').slice(0, 2);   // the game's language: the notifications are written in it
+  try { var v = localStorage.getItem('ss_site_lang'); if (v && L[v]) lang = v; } catch (e) {}
+  if (!L[notifLang]) notifLang = '';
+  var T = function (k, d) { return (L[lang] && L[lang][k]) || (L.en && L.en[k]) || d || k; };
+  var DEF = {};
+  function applyLang() {
+    var rtl = LANGS.some(function (l) { return l.id === lang && l.rtl; });
+    document.documentElement.lang = lang; document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-k]').forEach(function (e) { if (!(e.dataset.k in DEF)) DEF[e.dataset.k] = e.textContent; e.textContent = T(e.dataset.k, DEF[e.dataset.k]); });
+    document.getElementById('lang-code').textContent = lang.toUpperCase();
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.lang === lang)); });
+    if (window.__sayAgain) window.__sayAgain();
+    if (window.__reRender) window.__reRender();
+  }
+  var menu = document.getElementById('lang-menu'), lb = document.getElementById('lang');
+  menu.innerHTML = LANGS.map(function (l) { return '<li><button type="button" data-lang="' + l.id + '" lang="' + l.id + '" dir="' + (l.rtl ? 'rtl' : 'ltr') + '">' + l.name + '</button></li>'; }).join('');
+  var openMenu = function (on) { menu.hidden = !on; lb.setAttribute('aria-expanded', String(on)); };
+  lb.addEventListener('click', function (e) { e.stopPropagation(); openMenu(menu.hidden); });
+  menu.addEventListener('click', function (e) { var b = e.target.closest('[data-lang]'); if (!b) return; lang = b.dataset.lang; try { localStorage.setItem('ss_site_lang', lang); } catch (er) {} openMenu(false); applyLang(); });
+  document.addEventListener('click', function () { openMenu(false); });
+  applyLang();
+
+  var st = document.getElementById('st'), go = document.getElementById('go');
+  var SB = 'https://blbossglibbqqsbucqov.supabase.co', KEY = 'sb_publishable_f2U05M-tPoKxgiQPXo26pg_5HZzXDBU';   // the SpaceShip Dev server
+  var rpc = function (name, args) { return fetch(SB + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || 'error'); return j; }); }); };
+  var store = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+  // this device's own id: from the game (d=...) or made here; each device turns its own notifications on
+  var device = q.get('d') || store('ss_dev_push_device');
+  if (!device) { device = 'web-' + Math.random().toString(36).slice(2, 12); }
+  store('ss_dev_push_device', device);
+  if (q.get('t') || q.get('d')) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  var lastSay = null;
+  var say = function (k, cls) { lastSay = [k, cls]; st.textContent = k ? T(k) : ''; st.className = 'st ' + (cls || ''); };
+  window.__sayAgain = function () { if (lastSay) say(lastSay[0], lastSay[1]); };
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  var ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  var AV = { rocket: '🚀', ufo: '🛸', alien: '👽', robot: '🤖', star: '⭐', cat: '🐱', fox: '🦊', dragon: '🐉', ghost: '👻', crown: '👑' };
+  // SpaceShip Alerts opens only from the game: the game's link carries one token per saved account (proof the game is on this device)
+  var tokens = (q.get('t') || store('ss_dev_push_ts') || '').split(',').filter(Boolean);
+  if (q.get('t')) store('ss_dev_push_ts', tokens.join(','));
+  var accts = [];   // [{ tok, handle, name, avatar, on, want }]
+  var endpoint = null;
+  function needApp() {
+    document.getElementById('need').hidden = false; document.getElementById('pick').hidden = true; go.hidden = true; document.getElementById('each').hidden = true;
+    // Android Chrome can tell whether the game is installed; then only the download button makes sense
+    if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(function (apps) {
+      if (apps && !apps.length) { document.getElementById('noapp').hidden = false; document.getElementById('openapp').hidden = true; }
+    }).catch(function () {});
+  }
+  function render() {
+    document.getElementById('need').hidden = true; document.getElementById('pick').hidden = false; document.getElementById('back').hidden = false;
+    var box = document.getElementById('accts'); box.innerHTML = '';
+    accts.forEach(function (a, i) {
+      var l = document.createElement('label'); l.className = 'acct';
+      l.innerHTML = '<input type="checkbox"' + (a.want ? ' checked' : '') + ' data-i="' + i + '"><span class="av"></span><div><b></b><span dir="ltr"></span></div>' + (a.on ? '<span class="on"></span>' : '');
+      l.querySelector('.av').textContent = AV[a.avatar] || '🚀'; l.querySelector('b').textContent = a.name; l.querySelector('[dir]').textContent = '@' + a.handle;
+      if (a.on) l.querySelector('.on').textContent = T('np_on_badge', 'On');
+      box.appendChild(l);
+    });
+    go.hidden = false; go.disabled = false; document.getElementById('each').hidden = false;
+    if (ios && !standalone) document.getElementById('ios').hidden = false;
+    if (!ok) say(ios ? 'np_ios_short' : 'np_unsupported', 'err');
+  }
+  document.getElementById('accts').addEventListener('change', function (e) { var i = e.target.dataset.i; if (i != null) accts[+i].want = e.target.checked; });
+  window.__reRender = function () { if (accts.length) render(); };
+  async function currentEndpoint() {
+    try { if (!ok) return null; var reg = await navigator.serviceWorker.getRegistration('/dev-alerts'); var sub = reg && await reg.pushManager.getSubscription(); return sub ? sub.endpoint : null; } catch (e) { return null; }
+  }
+  async function check() {
+    if (!tokens.length) return needApp();
+    endpoint = await currentEndpoint();
+    var res = await Promise.all(tokens.map(function (tk) { return rpc('push_token_state', { p_token: tk, p_endpoint: endpoint }).catch(function () { return null; }); }));
+    accts = [];
+    res.forEach(function (r, i) { if (r && r.handle && !accts.some(function (a) { return a.handle === r.handle; })) accts.push({ tok: tokens[i], handle: r.handle, name: r.name, avatar: r.avatar, on: !!r.on }); });
+    if (!accts.length) { tokens = []; store('ss_dev_push_ts', null); return needApp(); }   // the links from the game ran out: open it from the game again
+    var anyOn = accts.some(function (a) { return a.on; });
+    accts.forEach(function (a, i) { a.want = anyOn ? a.on : i === 0; });   // first time: the signed-in account is ticked
+    render();
+  }
+  check();
+  var b64 = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+  go.onclick = async function () {
+    if (!accts.length) return needApp();
+    var add = accts.filter(function (a) { return a.want && !a.on; }), drop = accts.filter(function (a) { return !a.want && a.on; });
+    if (add.length && !ok) return say(ios ? 'np_ios_short' : 'np_unsupported', 'err');
+    go.disabled = true; say('np_working');
+    try {
+      var sub = null;
+      if (add.length) {
+        var perm = await Notification.requestPermission();
+        if (perm !== 'granted') { go.disabled = false; return say('np_denied', 'err'); }
+        var reg = await navigator.serviceWorker.register('/sw.js', { scope: '/dev-alerts' }); await navigator.serviceWorker.ready;
+        var key = (await (await fetch('/api/push-dev/key')).json()).key;
+        sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+        endpoint = sub.endpoint;
+      }
+      for (var i = 0; i < add.length; i++) {   // one welcome notification, not one per account
+        var r = await fetch('/api/push-dev/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: add[i].tok, subscription: sub.toJSON(), lang: notifLang || lang, ua: navigator.userAgent, welcome: i === 0 }) });
+        var d = await r.json();
+        if (!r.ok) { go.disabled = false; if (d.error === 'link_expired') { tokens = []; store('ss_dev_push_ts', null); needApp(); return say('np_expired', 'err'); } return say('np_failed', 'err'); }
+        add[i].on = true;
+      }
+      for (var j = 0; j < drop.length; j++) { await rpc('push_unsubscribe', { p_token: drop[j].tok, p_endpoint: endpoint }); drop[j].on = false; }
+      render();
+      say(accts.some(function (a) { return a.on; }) ? 'np_saved' : 'np_all_off', 'ok');
+    } catch (e) { console.warn(e); go.disabled = false; say('np_failed', 'err'); }
+  };
+</script>
+</body>
+</html>

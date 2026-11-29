@@ -5,6 +5,7 @@ Disallow: /dev
 Disallow: /get
 Disallow: /oauth
 Disallow: /notify
+Disallow: /dev-alerts
 Disallow: /open
 Disallow: /gift
 Disallow: /club

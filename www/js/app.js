@@ -1459,7 +1459,7 @@
     const accs = [user, ...savedAccounts().filter(a => a.id !== user.id)].slice(0, 6);
     const toks = (await Promise.all(accs.map(a => Net.pushLinkToken(a, DEVICE).catch(() => null)))).filter(Boolean);
     if (!toks.length) return toast(t('need_server'));
-    openExternal('https://' + SITE_HOST() + '/notify?t=' + toks.map(encodeURIComponent).join(',') + '&d=' + encodeURIComponent(DEVICE) + '&lang=' + I18N.lang);
+    openExternal('https://' + SITE_HOST() + (window.SS_DEV ? '/dev-alerts?t=' : '/notify?t=') + toks.map(encodeURIComponent).join(',') + '&d=' + encodeURIComponent(DEVICE) + '&lang=' + I18N.lang);
   }
   // the site needs the same choices as the app: Friend notifications and muted parties
   function syncPushPrefs() {
@@ -2221,7 +2221,7 @@
     try {
       const u = new URL(url), code = (u.searchParams.get('code') || u.searchParams.get('gift') || '').trim().toUpperCase();
       if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return;
-      if (!url.startsWith('com.spaceship.game://gift') && !u.searchParams.get('gift') && !(u.protocol === 'https:' && /^\/gift\b/.test(u.pathname))) return;
+      if (!/^com\.spaceship\.game(\.dev)?:\/\/gift/.test(url) && !u.searchParams.get('gift') && !(u.protocol === 'https:' && /^\/gift\b/.test(u.pathname))) return;
       store.set('ss_pending_gift', code); setTimeout(claimLinkGift, 1500);
     } catch (e) { /* not a gift link */ }
   }
@@ -2264,9 +2264,9 @@
   }
   const onOpenUrl = url => {
     if (!url) return;
-    if (url.startsWith('com.spaceship.game://gift') || /^https:\/\/[^/]+\/gift\b/.test(url)) giftFromUrl(url);
-    else if (url.startsWith('com.spaceship.game://club') || /^https:\/\/[^/]+\/club\b/.test(url)) clubFromUrl(url);
-    else if (url.startsWith('com.spaceship.game://open') || /^https:\/\/[^/]+\/open\b/.test(url)) openFromNotification(url);
+    if (/^com\.spaceship\.game(\.dev)?:\/\/gift/.test(url) || /^https:\/\/[^/]+\/gift\b/.test(url)) giftFromUrl(url);
+    else if (/^com\.spaceship\.game(\.dev)?:\/\/club/.test(url) || /^https:\/\/[^/]+\/club\b/.test(url)) clubFromUrl(url);
+    else if (/^com\.spaceship\.game(\.dev)?:\/\/open/.test(url) || /^https:\/\/[^/]+\/open\b/.test(url)) openFromNotification(url);
     else if (/^(file|content):/i.test(url) && Cap.Filesystem) openKeyFileUrl(url);
   };
   if (Cap.App) {

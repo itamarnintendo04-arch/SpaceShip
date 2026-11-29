@@ -10,6 +10,10 @@ import { TEXTS } from './texts.ts';
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const SITE = 'https://spaceship-site.vercel.app';
+// the same function also runs on the SpaceShip Dev server: its notifications open SpaceShip Dev (/open?app=dev)
+const DEV = (Deno.env.get('SUPABASE_URL') || '').includes('blbossglibbqqsbucqov');
+const OPEN = SITE + (DEV ? '/open?app=dev' : '/open'), OPENQ = SITE + (DEV ? '/open?app=dev&' : '/open?');
+const NAME = DEV ? 'SpaceShip Dev' : 'SpaceShip';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 // only real browser push services (the site never posts anywhere else)
@@ -89,7 +93,7 @@ Deno.serve(async req => {
       if (upErr) { console.error('subscribe save', upErr); return json({ error: 'save_failed', detail: upErr.message }, 500); }
       // each device turns its own notifications on: the welcome test goes to this browser only (once, when several accounts are added together)
       if (welcome === false) return json({ ok: true, sent: 1, quiet: true });
-      const r = await deliver([tok.profile_id], l => ({ title: tx(l, 'test_title'), body: tx(l, 'test_body'), url: SITE + '/open', tag: 'ss-test' }), tok.device || undefined);
+      const r = await deliver([tok.profile_id], l => ({ title: tx(l, 'test_title'), body: tx(l, 'test_body'), url: OPEN, tag: 'ss-test' }), tok.device || undefined);
       return json({ ok: true, ...r });
     }
 
@@ -103,7 +107,7 @@ Deno.serve(async req => {
       const skip = new Set<string>(Array.isArray(b.skip) ? b.skip.map(String) : []);
       const log = (target: string) => sb.from('push_log').insert({ sender: id, kind, target });
 
-      if (kind === 'test') return json(await deliver([id], l => ({ title: tx(l, 'test_title'), body: tx(l, 'test_body'), url: SITE + '/open', tag: 'ss-test' }), b.device ? String(b.device) : undefined));
+      if (kind === 'test') return json(await deliver([id], l => ({ title: tx(l, 'test_title'), body: tx(l, 'test_body'), url: OPEN, tag: 'ss-test' }), b.device ? String(b.device) : undefined));
 
       if (kind === 'poke' || kind === 'friend_request') {
         const target = String(b.target || '');
@@ -117,8 +121,8 @@ Deno.serve(async req => {
         if (pr && pr.friends === false) return json({ sent: 0, off: true });
         await log(target);
         return json(await deliver([target], l => kind === 'poke'
-          ? { title: tx(l, 'poke_title'), body: tx(l, 'poke_body', { h }), url: SITE + '/open?go=friends', tag: 'ss-poke-' + id }
-          : { title: 'SpaceShip', body: tx(l, 'n_friend_request', { h }), url: SITE + '/open?go=friends', tag: 'ss-fr-' + id }));
+          ? { title: tx(l, 'poke_title'), body: tx(l, 'poke_body', { h }), url: OPENQ + 'go=friends', tag: 'ss-poke-' + id }
+          : { title: NAME, body: tx(l, 'n_friend_request', { h }), url: OPENQ + 'go=friends', tag: 'ss-fr-' + id }));
       }
 
       if (kind === 'party_msg' || kind === 'party_call') {
@@ -132,8 +136,8 @@ Deno.serve(async req => {
         const to = ids.filter(x => x !== id && !skip.has(x) && !((prefs.get(x)?.muted || []) as string[]).includes(party));
         await log(party);
         return json(await deliver(to, l => kind === 'party_call'
-          ? { title: p?.name || 'SpaceShip', body: tx(l, 'n_party_call', { h }) + ' 🎁', url: SITE + '/open?go=parties', tag: 'ss-call-' + party }
-          : { title: p?.name || 'SpaceShip', body: tx(l, 'n_party_msg', { h }), url: SITE + '/open?go=chat&party=' + party, tag: 'ss-chat-' + party }));
+          ? { title: p?.name || NAME, body: tx(l, 'n_party_call', { h }) + ' 🎁', url: OPENQ + 'go=parties', tag: 'ss-call-' + party }
+          : { title: p?.name || NAME, body: tx(l, 'n_party_msg', { h }), url: OPENQ + 'go=chat&party=' + party, tag: 'ss-chat-' + party }));
       }
       return json({ error: 'bad_kind' }, 400);
     }

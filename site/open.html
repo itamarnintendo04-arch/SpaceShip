@@ -40,7 +40,9 @@
   document.querySelectorAll('[data-k]').forEach(function (e) { e.textContent = T(e.dataset.k, e.textContent); });
 
   var go = (q.get('go') || '').replace(/[^a-z]/g, ''), party = (q.get('party') || '').replace(/[^a-f0-9-]/gi, '');
-  var app = 'com.spaceship.game://open' + (go ? '?go=' + go + (party ? '&party=' + party : '') : '');
+  // ?app=dev: a SpaceShip Dev notification opens SpaceShip Dev
+  var scheme = q.get('app') === 'dev' ? 'com.spaceship.game.dev' : 'com.spaceship.game';
+  var app = scheme + '://open' + (go ? '?go=' + go + (party ? '&party=' + party : '') : '');
   document.getElementById('open').href = app;
   if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) setTimeout(function () { location.href = app; }, 300);
 

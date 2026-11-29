@@ -1,0 +1,35 @@
+{
+  "name": "SpaceShip Dev Alerts",
+  "short_name": "SS Dev Alerts",
+  "description": "Notifications from SpaceShip Dev",
+  "start_url": "/dev-alerts",
+  "scope": "/dev-alerts",
+  "display": "standalone",
+  "background_color": "#05021a",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "/img/dev-alerts-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/dev-alerts-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/dev-alerts-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "com.spaceship.game.dev",
+      "url": "https://spaceship-site.vercel.app/dev"
+    }
+  ]
+}
