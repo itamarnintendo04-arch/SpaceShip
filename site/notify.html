@@ -140,6 +140,8 @@
     try { if (!ok) return null; var reg = await navigator.serviceWorker.getRegistration('/'); var sub = reg && await reg.pushManager.getSubscription(); return sub ? sub.endpoint : null; } catch (e) { return null; }
   }
   async function check() {
+    // an iPhone Home Screen icon without the links (added before this fix, or the links ran out): say exactly what to do
+    if (!tokens.length && ios && standalone) { needApp(); var ns = document.querySelector('#need [data-k="np_need_sub"]'); if (ns) { ns.dataset.k = 'np_readd'; ns.textContent = T('np_readd'); } return; }
     if (!tokens.length) return needApp();
     endpoint = await currentEndpoint();
     var res = await Promise.all(tokens.map(function (tk) { return rpc('push_token_state', { p_token: tk, p_endpoint: endpoint }).catch(function () { return null; }); }));
