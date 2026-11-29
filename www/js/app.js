@@ -23,6 +23,12 @@
   // ONE switch for the features still in testing (Google sign-in, quests, companion, weekly tournament, picture loading screen):
   // on in SpaceShip Dev only. To give them to everyone, change it to: var LAUNCH_ON = true;
   var LAUNCH_ON = !!window.SS_DEV;
+  // The website's demo (spaceship-site.vercel.app/demo, window.SS_DEMO): offline, the first 10 levels, 5 ships, no shop.
+  // Everything else is shown locked with "FULL VERSION" and a link to download the game.
+  var DEMO = !!window.SS_DEMO;
+  if (DEMO) { LAUNCH_ON = false; document.documentElement.classList.add('is-demo'); }
+  const DEMO_LEVELS = 10, DEMO_SHIPS = ['falcon', 'viper', 'nova', 'saucer', 'twin'];
+  const fullUrl = () => location.origin + '/#download';
 
   const UPGRADES = [
     { id: 'weapon', icon: 'gun', base: 1, costs: [250, 600, 1200, 2500] },
@@ -458,6 +464,13 @@
     $('#m-coins').innerHTML = walletHtml(user.data);
     updateWheelDot();
     loadGifts(); loadEvents(); loadQuests(); loadTourney();
+    if (DEMO) {
+      ['[data-go="shop"]', '[data-go="coop"]', '[data-go="friends"]', '[data-go="board"]', '#m-workshop', '#m-wheel', '#m-arena', '#m-gift', '#m-local2', '#m-quests', '#m-tourney', '#t-notif', '#m-offline']
+        .forEach(q => { const e = document.querySelector('#s-menu ' + q); if (e) e.classList.add('hidden'); });
+      let b = $('#m-demo');
+      if (!b) { b = document.createElement('a'); b.id = 'm-demo'; b.className = 'demo-banner'; b.target = '_top'; $('#s-menu .menu-grid').after(b); }
+      b.href = fullUrl(); b.innerHTML = `<b>🎮 DEMO</b><span>${t('demo_banner')}</span><span class="demo-go">⬇ FULL VERSION</span>`;
+    }
     checkWorldShips();
     $('#t-orient').innerHTML = settings.orientation === 'landscape' ? Art.icon('rotateL') + t('mode_land') : Art.icon('rotate') + t('mode_port');
     $('#t-lang').innerHTML = langLabel();
@@ -797,8 +810,8 @@
   const starsOf = (D, g, n) => D.levels[lvKey(g, n)] || 0;
   // SpaceShip Dev: everything is open (all worlds, all levels, all secret worlds)
   const DEV_OPEN = !!window.SS_DEV;
-  const galOpen = (D, g) => DEV_OPEN || g === 1 || starsOf(D, g - 1, LEVELS) > 0;
-  const unlockedLevel = (D, n, g = 1) => DEV_OPEN || (galOpen(D, g) && (n === 1 || starsOf(D, g, n - 1) > 0));
+  const galOpen = (D, g) => DEMO ? g === 1 : DEV_OPEN || g === 1 || starsOf(D, g - 1, LEVELS) > 0;
+  const unlockedLevel = (D, n, g = 1) => DEMO ? g === 1 && n <= DEMO_LEVELS : DEV_OPEN || (galOpen(D, g) && (n === 1 || starsOf(D, g, n - 1) > 0));
   const topLevel = (D, g = 1) => { let n = 1; while (n < LEVELS && unlockedLevel(D, n + 1, g)) n++; return n; };
   const topGal = D => { let g = 1; while (g < GALS && galOpen(D, g + 1)) g++; return g; };
   const galDone = (D, g) => { let c = 0; for (let n = 1; n <= LEVELS; n++) if (starsOf(D, g, n)) c++; return c; };
@@ -810,9 +823,10 @@
       const k = G.n, open = galOpen(D, k);
       return `<button class="gal-tab g${k} ${k === g ? 'on' : ''} ${open ? '' : 'locked'}" data-gal="${k}" ${open ? '' : 'disabled'}>
         <span class="gal-ic">${open ? galIcons[k - 1] : Art.icon('lock')}</span><b>${t('gal_' + k)}</b>
-        <small>${open ? galDone(D, k) + '/' + LEVELS : t('gal_locked_short', { n: LEVELS })}</small></button>`;
+        <small>${open ? (DEMO ? DEMO_LEVELS : galDone(D, k) + '/' + LEVELS) : DEMO ? 'FULL VERSION' : t('gal_locked_short', { n: LEVELS })}</small></button>`;
     }).join('')}</div>
-    ${g < GALS && !galOpen(D, g + 1) ? `<div class="gal-next muted small">${Art.icon('lock')} ${t('gal_unlock_hint', { w: t('gal_' + (g + 1)), n: LEVELS })}</div>` : ''}
+    ${DEMO ? `<a class="demo-full" href="${fullUrl()}" target="_top">${Art.icon('lock')} <b>FULL VERSION</b> · ${t('demo_full_more')}</a>` : ''}
+    ${!DEMO && g < GALS && !galOpen(D, g + 1) ? `<div class="gal-next muted small">${Art.icon('lock')} ${t('gal_unlock_hint', { w: t('gal_' + (g + 1)), n: LEVELS })}</div>` : ''}
     <div class="chapters">${Array.from({ length: chapters }, (_, c) => {
       const a = c * CHAPTER + 1, b = Math.min(LEVELS, (c + 1) * CHAPTER), open = a <= top;
       return `<button class="chap ${c === chapter ? 'on' : ''} ${open ? '' : 'locked'}" data-chap="${c}" ${open ? '' : 'disabled'}>${open ? '' : Art.icon('lock')}${a}–${b}</button>`;
@@ -821,15 +835,15 @@
       const stars = starsOf(D, g, n), open = unlockedLevel(D, n, g), next = open && !stars;
       const chosen = sel && !sel.secret && sel.mode === 'level' && sel.level === n && (sel.world || 1) === g;
       html += `<button data-bl="${bossLabel()}" class="lv g${g} ${levelCfg(n, g).boss ? 'boss' : ''} ${open ? '' : 'locked'} ${next ? 'next' : ''} ${chosen ? 'chosen' : ''}" data-lv="${n}" data-g="${g}" ${open ? '' : 'disabled'}>
-        ${open ? `<b>${n}</b><div class="stars">${[1, 2, 3].map(i => Art.icon(i <= stars ? 'star' : 'starOff')).join('')}</div>` : Art.icon('lock')}</button>`;
+        ${open ? `<b>${n}</b><div class="stars">${[1, 2, 3].map(i => Art.icon(i <= stars ? 'star' : 'starOff')).join('')}</div>` : Art.icon('lock') + (DEMO ? '<small class="lv-full">FULL</small>' : '')}</button>`;
     }
     html += `</div>`;
     if (g !== 1) return html; // the secret worlds are found in world 1
     html += `<div class="sw-head">${Art.icon('secret')} ${t('secret_worlds')} <small>${D.worlds.length}/${WORLDS.length}</small></div>`;
     WORLDS.forEach((w, i) => {
       const wn = i + 1;
-      if (!DEV_OPEN && !D.worlds.includes(w.id)) {
-        html += `<div class="world locked-w"><div class="w-title">${Art.icon('lock')} ${t('secret_world_q')} <small class="muted">#${wn}</small></div></div>`;   // no hints: find them yourself
+      if (DEMO || (!DEV_OPEN && !D.worlds.includes(w.id))) {
+        html += `<div class="world locked-w"><div class="w-title">${Art.icon('lock')} ${DEMO ? 'FULL VERSION' : t('secret_world_q')} <small class="muted">#${wn}</small></div></div>`;   // no hints: find them yourself
         return;
       }
       html += `<div class="world" style="--h:${w.hue}"><div class="w-title">${Art.icon('secret')} ${t(w.id + '_name')}</div><div class="w-levels">` +
@@ -1925,7 +1939,7 @@
     if (wShip && !D.ships.includes(wShip.id)) { D.ships.push(wShip.id); D.skin = wShip.id; gotSecret = wShip.id; setTimeout(() => shipAnim(wShip.id), 900); }
     D.gems += gemsWon;
     if (newGal) setTimeout(() => loadGifts(true), 800);   // the new world's gift appears in Codes & gifts
-    const newWorlds = (r.found || []).filter(id => !D.worlds.includes(id));
+    const newWorlds = DEMO ? [] : (r.found || []).filter(id => !D.worlds.includes(id));
     D.worlds.push(...newWorlds);
     save();
     reportQuests(r, coop); if (!coop) reportTourney(r);
@@ -1934,12 +1948,13 @@
     if (roomNext && (roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
     const title = r.mode === 'endless' ? (newBest ? t('new_best') : t('game_over')) : r.win ? (r.mode === 'arena' ? t('arena_won') : t('victory')) : t('ship_hit');
     const stars = r.mode === 'level' && r.win ? `<div class="big-stars">${[1, 2, 3].map(i => Art.icon(i <= r.stars ? 'star' : 'starOff')).join('')}</div>` : '';
-    const hasNext = sec ? r.win && sec.k < 3 : r.mode === 'level' && r.win && (r.level < LEVELS || wld < GALS);
+    const hasNext = sec ? r.win && sec.k < 3 : r.mode === 'level' && r.win && (DEMO ? r.level < DEMO_LEVELS : (r.level < LEVELS || wld < GALS));
+    const demoEnd = DEMO && r.mode === 'level' && r.win && r.level >= DEMO_LEVELS;
     const worldsHtml = newWorlds.map(id => { const w = WORLDS.find(x => x.id === id); return `<div class="found">${Art.icon('secret')} ${t('found_world')} <b>${t(w.id + '_name')}</b><br><small>${t('waits_levels')}</small></div>`; }).join('');
     let buttons;
     if (coop) buttons = (room && room.role === 'host' && roomNext ? `<button class="btn primary big" id="e-rnext">${t('next_level')}: ${esc(pickLabel(room.pick))}</button>` : '')
       + `<button class="btn ${room && room.role === 'host' && roomNext ? '' : 'primary big'}" id="e-lobby">${t('back_room')}</button><button class="btn ghost" id="e-menu">${t('menu')}</button>`;
-    else buttons = `${hasNext ? `<button class="btn primary big" id="e-next">${t('next_level')}</button>` : ''}
+    else buttons = `${demoEnd ? `<p class="demo-end">${t('demo_end')}</p><a class="btn gold big" href="${fullUrl()}" target="_top">⬇ FULL VERSION</a>` : ''}${hasNext ? `<button class="btn primary big" id="e-next">${t('next_level')}</button>` : ''}
       <button class="btn ${hasNext ? '' : 'primary big'}" id="e-retry">${r.win && r.mode === 'level' ? t('play_again') : t('try_again')}</button>
       <button class="btn" id="e-shop">${Art.icon('shop')}${t('shop')}</button><button class="btn ghost" id="e-menu">${t('menu')}</button>`;
     modal(`<h2>${title}</h2>${stars}
@@ -2354,10 +2369,11 @@
   // Choose: every ship you own (secret ones too) - picked from the main menu, not the shop
   function chooseShip() {
     const D = user.data;
-    const draw = () => Art.SHIPS.filter(s => (D.ships || []).includes(s.id)).map(s =>
+    const draw = () => (DEMO ? Art.SHIPS.filter(s => !s.custom && !s.hidden).slice(0, 15) : Art.SHIPS.filter(s => (D.ships || []).includes(s.id))).map(s => DEMO && !DEMO_SHIPS.includes(s.id)
+      ? `<div class="look-it locked demo-lock"><img src="${Art.shipPreview(s.id, 120)}" alt=""><small>${Art.icon('lock')} FULL</small></div>` :
       `<button class="look-it ${s.secret ? 'secret' : ''} ${D.skin === s.id ? 'on' : ''}" data-pick="${s.id}"><img src="${Art.shipPreview(s.id, 120)}" alt=""><small>${s.secret ? '✦ ' : ''}${esc(t('ship_' + s.id))}</small>${starsOfShip(s.id) ? `<i class="mini-stars">${'★'.repeat(starsOfShip(s.id))}</i>` : ''}</button>`).join('');
     modal(`<h2>🚀 ${t('choose_tab')}</h2><p class="muted small">${t('choose_note')}</p><div class="look-grid choose-grid" id="ch-grid">${draw()}</div>
-      <div id="ch-star">${starPanel(D.skin)}</div>
+      <div id="ch-star">${DEMO ? `<a class="demo-full" href="${fullUrl()}" target="_top">${Art.icon('lock')} <b>FULL VERSION</b> · ${t('demo_ships_more')}</a>` : starPanel(D.skin)}</div>
       <button class="btn ghost" id="ch-x">${t('close')}</button>`, m => {
       m.querySelector('#ch-x').onclick = closeModal;
       const bindStar = () => { const b = m.querySelector('#st-up'); if (b) b.onclick = async () => {
@@ -2922,6 +2938,12 @@
     const intent = store.get('ss_g_intent', 'login');
     Net.googleFinish(back).then(() => googleAfter(intent)).catch(e => { store.set('ss_g_intent', null); if (!String(e.message).includes('oauth_cancelled')) toast(errText(e), 3500); });
   }
+  // the demo: no sign-up, an offline player with the 5 demo ships
+  if (DEMO && (!user || !user.offline)) {
+    user = { id: 'demo-' + Math.random().toString(36).slice(2), handle: 'pilot', name: t('pilot'), avatar: 'rocket', offline: true, data: Object.assign(defData(), { ships: DEMO_SHIPS.slice(), skin: 'falcon' }) };
+    save();
+  }
+  if (DEMO && user) { user.data.ships = DEMO_SHIPS.slice(); if (!DEMO_SHIPS.includes(user.data.skin)) user.data.skin = 'falcon'; }
   // ---------- loading screen: a mini level to play while the game connects to the server ----------
   function bootLoading() {
     const enter = () => { if (!user) show('register'); else { show('menu'); if (!user.offline) afterLogin(); } resumePendingToken(); };
