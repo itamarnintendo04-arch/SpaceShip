@@ -19,6 +19,7 @@ module.exports = async (req, res) => {
     files: (d.assets || []).map(a => ({ id: a.id, name: a.name, size: a.size })),
   })).sort((a, b) => +b.tag.slice(4) - +a.tag.slice(4));
   // the dev app's update window learns about the newest build from here (the drafts are private)
-  if (builds.length) await rpc('dev_set_latest', { p_tag: builds[0].tag }).catch(() => {});
+  // (on both servers: builds before dev-13 talk to the main server, newer ones to the dev server)
+  if (builds.length) await Promise.all(['dev', 'main'].map(db => rpc('dev_set_latest', { p_tag: builds[0].tag }, db).catch(() => {})));
   send(200, { user, builds });
 };
