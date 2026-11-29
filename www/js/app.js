@@ -465,7 +465,7 @@
     updateWheelDot();
     loadGifts(); loadEvents(); loadQuests(); loadTourney();
     if (DEMO) {
-      ['[data-go="shop"]', '[data-go="coop"]', '[data-go="friends"]', '[data-go="board"]', '#m-workshop', '#m-wheel', '#m-arena', '#m-gift', '#m-local2', '#m-quests', '#m-tourney', '#t-notif', '#m-offline']
+      ['[data-act="endless"]', '[data-go="shop"]', '[data-go="coop"]', '[data-go="friends"]', '[data-go="board"]', '#m-workshop', '#m-wheel', '#m-arena', '#m-gift', '#m-local2', '#m-quests', '#m-tourney', '#t-notif', '#m-offline']
         .forEach(q => { const e = document.querySelector('#s-menu ' + q); if (e) e.classList.add('hidden'); });
       let b = $('#m-demo');
       if (!b) { b = document.createElement('a'); b.id = 'm-demo'; b.className = 'demo-banner'; b.target = '_top'; $('#s-menu .menu-grid').after(b); }
