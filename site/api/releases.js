@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
           else if (/setup.*\.exe$/i.test(n)) files.windows = f;
           else if (/\.dmg$/i.test(n)) files.mac = f;
           else if (/\.appimage$/i.test(n)) files.linux = f;
-          else if (/\.ipa$/i.test(n)) files.ipa = f;
+          else if (/\.ipa$/i.test(n) && (!files.ipa || /unsigned/i.test(n))) files.ipa = f;   // the unsigned one for sideloading
         }
         return { version: (d.name || d.tag_name || '').replace(/^SpaceShip\s*/i, ''), tag: d.tag_name, published: d.published_at, page: d.html_url, files };
       }).filter(x => Object.keys(x.files).length);

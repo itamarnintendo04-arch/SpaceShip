@@ -4,7 +4,11 @@
 // The other platforms come from the latest GitHub release of the game.
 const REPO = 'itamarnintendo04-arch/SpaceShip';
 
+// ?manifest=ios: the install manifest of the signed iPhone app (SpaceShip-iOS.plist from the latest release), for
+// itms-services://?action=download-manifest&url=https://<site>/api/config?manifest=ios
+const SITE = 'https://spaceship-site.vercel.app';
 module.exports = async (req, res) => {
+  if (String((req.query || {}).manifest || '') === 'ios') return manifest(res);
   const out = { ios: (process.env.IOS_DOWNLOAD_URL || '').trim() || null, iosNote: (process.env.IOS_NOTE || '').trim() || null,
     version: null, published: null, page: `https://github.com/${REPO}/releases/latest`, files: {} };
   try {
@@ -20,8 +24,13 @@ module.exports = async (req, res) => {
         else if (/portable.*\.exe$/i.test(n)) out.files.windowsPortable = f;
         else if (/\.dmg$/i.test(n)) out.files.mac = f;
         else if (/\.appimage$/i.test(n)) out.files.linux = f;
-        else if (/\.ipa$/i.test(n)) out.files.ios = f;          // unsigned, used when IOS_DOWNLOAD_URL is empty
+        else if (/unsigned.*\.ipa$/i.test(n)) out.files.ios = f;          // unsigned (Sideloadly / AltStore), used when there is no signed one
+        else if (/\.ipa$/i.test(n)) out.files.iosSigned = f;
+        else if (/^SpaceShip-iOS\.plist$/i.test(n)) out.files.iosManifest = f;
       }
+      // signed by the build: install straight from Safari
+      if (!out.ios && out.files.iosSigned && out.files.iosManifest)
+        out.ios = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(SITE + '/api/config?manifest=ios');
     }
   } catch (e) { out.error = 'github_unreachable'; }
   // the game asks this too (Update button), so allow any origin
@@ -30,3 +39,16 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
   res.status(200).send(JSON.stringify(out));
 };
+
+async function manifest(res) {
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { 'User-Agent': 'spaceship-site', Accept: 'application/vnd.github+json' } });
+    const a = r.ok && ((await r.json()).assets || []).find(x => /^SpaceShip-iOS\.plist$/i.test(x.name));
+    if (!a) return res.status(404).send('no signed iPhone build');
+    const p = await fetch(a.browser_download_url, { headers: { 'User-Agent': 'spaceship-site' } });
+    if (!p.ok) return res.status(502).send('manifest unavailable');
+    res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    return res.status(200).send(await p.text());
+  } catch (e) { return res.status(502).send('github_unreachable'); }
+}

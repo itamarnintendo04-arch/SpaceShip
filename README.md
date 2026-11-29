@@ -184,6 +184,12 @@ Two players on one computer (WASD + arrows, or two gamepads). Mouse, keyboard an
 
 The iOS build is **unsigned**. For a signed iPhone download, sign it yourself and put the link in the website's `IOS_DOWNLOAD_URL` (below).
 
+**Automatic signing.** Each release can also sign the iPhone app and make an install link. Add two GitHub repository **secrets** (Settings → Secrets and variables → Actions). Never put them in the code: the repository is public.
+- `IOS_CERT_ZIP`: the certificate zip (a `.p12` and a `.mobileprovision` inside), as base64. On Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.zip")) | Set-Clipboard`. On a Mac: `base64 -i cert.zip | pbcopy`.
+- `IOS_CERT_PASSWORD`: the `.p12` password.
+
+The build (`scripts/ios-sign.sh`) then adds `SpaceShip-iOS.ipa` (signed) and `SpaceShip-iOS.plist` (its manifest) to the release. The website's iPhone button becomes `itms-services://?action=download-manifest&url=https://spaceship-site.vercel.app/api/config?manifest=ios`, which installs straight from Safari. The game's **Update now** uses it too. `IOS_DOWNLOAD_URL`, if set, still wins. Without the secrets, nothing changes.
+
 ## Private development version (SpaceShip Dev)
 For trying out updates before players get them. A commit whose message contains **`[dev]`** (or Actions → *Build SpaceShip Dev (private)* → *Run workflow*) builds **SpaceShip Dev** for **every device** - iPhone, Android, Windows, macOS, Linux (`.github/workflows/dev.yml`, `scripts/dev-mark.mjs`) - and **no public release**:
 - its own app id `com.spaceship.game.dev`, name *SpaceShip Dev* and link scheme `com.spaceship.game.dev://` (Google sign-in comes back to it through the website's `/oauth?app=dev`: add `https://spaceship-site.vercel.app/**` to the SpaceShip Dev project's Supabase → Authentication → Redirect URLs), with an orange **DEV** ribbon on the icon (`scripts/dev-icon.py`), so it installs **next to** the regular game; same server and accounts;
