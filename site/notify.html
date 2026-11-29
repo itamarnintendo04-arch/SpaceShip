@@ -142,7 +142,14 @@
     var res = await Promise.all(tokens.map(function (tk) { return rpc('push_token_state', { p_token: tk, p_endpoint: endpoint }).catch(function () { return null; }); }));
     accts = [];
     res.forEach(function (r, i) { if (r && r.handle && !accts.some(function (a) { return a.handle === r.handle; })) accts.push({ tok: tokens[i], handle: r.handle, name: r.name, avatar: r.avatar, on: !!r.on }); });
-    if (!accts.length) { tokens = []; store('ss_push_ts', null); return needApp(); }   // the links from the game ran out: open it from the game again
+    if (!accts.length) {
+      // links from SpaceShip Dev (an older dev build opens this page): they belong to the dev server - go to its own page
+      var DSB = 'https://blbossglibbqqsbucqov.supabase.co', DKEY = 'sb_publishable_f2U05M-tPoKxgiQPXo26pg_5HZzXDBU';
+      var dev = await Promise.all(tokens.map(function (tk) { return fetch(DSB + '/rest/v1/rpc/push_token_state', { method: 'POST', headers: { apikey: DKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: tk, p_endpoint: null }) })
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }));
+      if (dev.some(function (r) { return r && r.handle; })) { location.replace('/dev-alerts?t=' + tokens.map(encodeURIComponent).join(',') + '&d=' + encodeURIComponent(device) + '&lang=' + lang); return; }
+      tokens = []; store('ss_push_ts', null); return needApp();   // the links from the game ran out: open it from the game again
+    }
     var anyOn = accts.some(function (a) { return a.on; });
     accts.forEach(function (a, i) { a.want = anyOn ? a.on : i === 0; });   // first time: the signed-in account is ticked
     render();
