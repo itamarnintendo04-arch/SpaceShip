@@ -20,6 +20,9 @@
   const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const PLATFORM = window.SS_PLATFORM || (NATIVE ? 'mobile' : 'web');
   const DESKTOP = PLATFORM === 'desktop' || (!NATIVE && matchMedia('(pointer: fine)').matches && innerWidth >= 900);
+  // ONE switch for the features still in testing (Google sign-in, quests, companion, weekly tournament, picture loading screen):
+  // on in SpaceShip Dev only. To give them to everyone, change it to: var LAUNCH_ON = true;
+  var LAUNCH_ON = !!window.SS_DEV;
 
   const UPGRADES = [
     { id: 'weapon', icon: 'gun', base: 1, costs: [250, 600, 1200, 2500] },
@@ -31,7 +34,7 @@
     { id: 'luck', icon: 'clover', base: 0, costs: [500, 1200, 2500, 5000] },
     { id: 'sides', icon: 'wings', base: 0, costs: [2000, 4000, 8000, 12000], gems: [10, 20, 35, 50] },   // each level: one more pair of side shots   // side shots (ships don't have them without it)
     // the companion: a helper bot that flies with you and shoots (in testing: SpaceShip Dev only until it goes to everyone)
-    { id: 'buddy', icon: 'drone', base: 0, costs: [1500, 3500, 7000, 12000, 20000], hidden: !window.SS_DEV || undefined, devOnly: true, noSecret: true },
+    { id: 'buddy', icon: 'drone', base: 0, costs: [1500, 3500, 7000, 12000, 20000], hidden: !LAUNCH_ON || undefined, devOnly: true, noSecret: true },
   ];
 
   // ---------- state ----------
@@ -258,7 +261,7 @@
   });
   // ---------- Sign in with Google ----------
   // still in testing: only the development version (SpaceShip Dev) shows Google; the public version shows no sign-in button here
-  var GOOGLE_ON = !!window.SS_DEV;   // var: the sign-up screen may draw before this line runs
+  var GOOGLE_ON = LAUNCH_ON;   // var: the sign-up screen may draw before this line runs
   // Opens a sign-in page and resolves with the URL it redirects back to.
   function openOAuth(url) {
     if (window.SSDesktop && window.SSDesktop.oauth) return window.SSDesktop.oauth(url, SS_CONFIG.OAUTH_APP_REDIRECT); // desktop: own window
@@ -890,7 +893,7 @@
     Art.SHIPS.sort((a, b) => (order[a.id] ?? 1e6) - (order[b.id] ?? 1e6));
     (cat.items || []).forEach(r => {
       const g = r.gems && r.gems.length ? r.gems.map(Number) : null;
-      if (r.kind === 'upgrade') { const u = UPGRADES.find(x => x.id === r.id); if (u) Object.assign(u, { costs: r.costs.map(Number), gems: g || undefined, hidden: (!r.active || (u.devOnly && !window.SS_DEV)) || undefined }); }
+      if (r.kind === 'upgrade') { const u = UPGRADES.find(x => x.id === r.id); if (u) Object.assign(u, { costs: r.costs.map(Number), gems: g || undefined, hidden: (!r.active || (u.devOnly && !LAUNCH_ON)) || undefined }); }
       else if (r.kind === 'power') { const it = GEM_ITEMS.find(x => x.id === r.id); if (it) Object.assign(it, { gems: g ? g[0] : 0, hidden: !r.active || undefined }); }
       else if (r.kind === 'avatar') { const a = Art.AVATARS.find(x => x.id === r.id); if (a) Object.assign(a, { price: g ? 0 : +r.costs[0] || 0, gems: g ? g[0] : undefined, hidden: !r.active || undefined }); }
     });
@@ -2775,7 +2778,7 @@
   // ---------- Daily quests (still in testing: only SpaceShip Dev) ----------
   // 3 quests a day from the server; every round reports what happened (kills, coins, wins...), the server keeps the progress
   // and pays the rewards. Finishing all 3 opens the daily chest (diamonds that grow with the streak).
-  var QUESTS_ON = !!window.SS_DEV;
+  var QUESTS_ON = LAUNCH_ON;
   var quests = null, questsAt = 0;   // var: the menu may draw before this line runs
   function questReady(Q) { return !!Q && (Q.quests.some(q => q.progress >= q.goal && !q.claimed) || (!Q.chest && Q.quests.every(q => q.claimed))); }
   function updateQuestDot() { const d = $('#m-quests-dot'); if (d) d.classList.toggle('hidden', !questReady(quests)); }
@@ -2832,7 +2835,7 @@
 
   // ---------- Weekly tournament (still in testing: only SpaceShip Dev) ----------
   // The best Endless score of the week (Monday-Sunday UTC) wins; every Endless game counts. Last week's prize is collected here.
-  var TOURNEY_ON = !!window.SS_DEV;
+  var TOURNEY_ON = LAUNCH_ON;
   var tourney = null, tourneyAt = 0;   // var: the menu may draw before this line runs
   function updateTourneyDot() { const d = $('#m-tourney-dot'); if (d) d.classList.toggle('hidden', !(tourney && tourney.last)); }
   async function loadTourney(force) {
@@ -2928,7 +2931,7 @@
     const fill = p => { $('#ld-fill').style.width = p + '%'; };
     $('#ld-text').textContent = t('ld_hint'); fill(10);
     // development version (SpaceShip Dev): the 9:16 picture with a random tip instead of the mini level
-    const art = !!window.SS_DEV;
+    const art = LAUNCH_ON;
     $('#s-loading').classList.toggle('ld-pic', art); $('#ld-art').classList.toggle('hidden', !art);
     if (art) { const n = 1 + Math.floor(Math.random() * 9); $('#ld-tip-t').textContent = '💡 ' + t('ld_tip_t'); $('#ld-tip').textContent = t('ld_tip' + n); $('#ld-text').textContent = ''; }
     if (!art) setTimeout(() => {
