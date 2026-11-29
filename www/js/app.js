@@ -2783,7 +2783,7 @@
   function questReady(Q) { return !!Q && (Q.quests.some(q => q.progress >= q.goal && !q.claimed) || (!Q.chest && Q.quests.every(q => q.claimed))); }
   function updateQuestDot() { const d = $('#m-quests-dot'); if (d) d.classList.toggle('hidden', !questReady(quests)); }
   async function loadQuests(force) {
-    const b = $('#m-quests'); if (b) b.classList.toggle('hidden', !QUESTS_ON || !user || user.offline);
+    const b = $('#m-quests'); if (b) b.classList.toggle('hidden', !(QUESTS_ON && user && !user.offline));   // always a real true/false: toggle(x, undefined) flips instead of setting
     if (!QUESTS_ON || !user || user.offline || (!force && Date.now() - questsAt < 60000)) return updateQuestDot();
     try { quests = await Net.questsToday(user); questsAt = Date.now(); } catch (e) { console.warn('quests', e); }
     updateQuestDot();
@@ -2839,7 +2839,7 @@
   var tourney = null, tourneyAt = 0;   // var: the menu may draw before this line runs
   function updateTourneyDot() { const d = $('#m-tourney-dot'); if (d) d.classList.toggle('hidden', !(tourney && tourney.last)); }
   async function loadTourney(force) {
-    const b = $('#m-tourney'); if (b) b.classList.toggle('hidden', !TOURNEY_ON || !user || user.offline);
+    const b = $('#m-tourney'); if (b) b.classList.toggle('hidden', !(TOURNEY_ON && user && !user.offline));
     if (!TOURNEY_ON || !user || user.offline || (!force && Date.now() - tourneyAt < 60000)) return updateTourneyDot();
     try { tourney = await Net.tourneyBoard(user); tourneyAt = Date.now(); } catch (e) { console.warn('tourney', e); }
     updateTourneyDot();
