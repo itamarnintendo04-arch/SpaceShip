@@ -2341,7 +2341,36 @@
       ${welcome || wg ? '' : `<div class="cele-code" dir="ltr">${esc(r.code)}</div>`}
       <p>${t('coupon_win_body')}</p>
       <div class="welcome-rw cele-rw">${rewardHtml(r)}</div>${r.note && !welcome && !wg ? `<p class="muted small" dir="auto">${esc(r.note)}</p>` : ''}
-      <button class="btn primary big" id="ce-ok">${t('coupon_win_ok')}</button>`, m => { m.querySelector('#ce-ok').onclick = closeModal; });
+      ${offerHtml(r.offer)}
+      <button class="btn primary big" id="ce-ok">${t('coupon_win_ok')}</button>`, m => {
+      m.querySelector('#ce-ok').onclick = closeModal;
+      const sh = m.querySelector('#ce-shop'); if (sh) sh.onclick = () => { closeModal(); openShopAt(r.offer); };
+    });
+  }
+  // a coupon can come with a shop offer: "shop", "up" (the upgrades), "up:<id>" or "ship:<id>"
+  function offerOf(o) {
+    const m = /^(shop|up|ship)(?::([a-z0-9_-]+))?$/.exec(String(o || '')); if (!m || DEMO) return null;
+    if (m[1] === 'ship') { const s = Art.SHIPS.find(x => x.id === m[2]); return s ? { tab: s.gems ? 'gems' : 'ships', ship: s } : { tab: 'ships' }; }
+    if (m[1] === 'up') { const u = m[2] && UPGRADES.find(x => x.id === m[2] && !x.hidden); return { tab: 'up', up: u || null }; }
+    return { tab: 'ships' };
+  }
+  function offerHtml(o) {
+    const f = offerOf(o); if (!f) return '';
+    const pic = f.ship ? `<img src="${Art.shipPreview(f.ship.id, 120)}" alt=""><b>${t('ship_' + f.ship.id)}</b>` : f.up ? `<div class="pic">${Art.icon(f.up.icon)}</div><b>${t('up_' + f.up.id)}</b>` : '';
+    return `<div class="cele-offer"><div class="sh-sec">${Art.icon('shop')} ${t('offer_title')}</div>
+      <p>${pic ? t('offer_item') : t(f.tab === 'up' ? 'offer_up' : 'offer_shop')}</p>${pic ? `<div class="offer-it">${pic}</div>` : ''}
+      <button class="btn gold" id="ce-shop">${Art.icon('shop')}${t('offer_go')}</button></div>`;
+  }
+  function openShopAt(o) {
+    const f = offerOf(o); if (!f) return;
+    history = ['menu']; show('shop', false);
+    const tab = document.querySelector(`#shop-tabs [data-tab="${f.tab}"]`); if (tab) tab.click();
+    const id = f.ship ? f.ship.id : f.up ? f.up.id : null; if (!id) return;
+    setTimeout(() => {
+      const b = document.querySelector(f.up ? `#shop-list [data-up="${id}"]` : `#shop-list [data-buy-ship="${id}"], #shop-list [data-gship="${id}"], #shop-list [data-equip="${id}"]`);
+      const it = b && b.closest('.item'); if (!it) return;
+      it.scrollIntoView({ behavior: 'smooth', block: 'center' }); it.classList.add('offer-hl'); setTimeout(() => it.classList.remove('offer-hl'), 4000);
+    }, 120);
   }
   function couponBox() {
     if (!user || user.offline) return toast(t('coupon_offline'));

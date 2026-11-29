@@ -595,3 +595,14 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
   font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .5px; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .full-tag svg { width: 11px; height: 11px; }
 .is-demo #s-add, .is-demo [data-switch], .is-demo #s-out, .is-demo #s-key, .is-demo #s-email, .is-demo #s-devices { display: none !important; }
+
+/* a coupon's shop offer (in the celebration window) and the item it points to in the shop */
+.cele-offer { margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: rgba(250, 204, 21, .08); border: 1px solid rgba(250, 204, 21, .35); text-align: center; }
+.cele-offer .sh-sec { margin: 0 0 4px; justify-content: center; }
+.cele-offer p { margin: 4px 0 8px; }
+.offer-it { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 8px; }
+.offer-it img { width: 64px; height: 64px; object-fit: contain; }
+.offer-it .pic { width: 48px; height: 48px; display: grid; place-items: center; }
+.offer-it .pic svg { width: 36px; height: 36px; }
+#shop-list .item.offer-hl { animation: offerHl 1s ease-in-out 4; box-shadow: 0 0 0 3px #facc15, 0 0 22px rgba(250, 204, 21, .6); }
+@keyframes offerHl { 50% { box-shadow: 0 0 0 3px #facc15, 0 0 6px rgba(250, 204, 21, .2); } }

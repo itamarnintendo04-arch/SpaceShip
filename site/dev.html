@@ -140,6 +140,7 @@
     ships: 'חלליות קיימות', ships_hint: 'אפשר לבחור כמה שרוצים', picked: 'נבחרו: {n}', design: 'עיצוב חללית חדשה', design_on: 'להוסיף חללית בעיצוב שלי', design_hint: 'כל שחקן שמממש מקבל עותק משלו של החללית.',
     d_name: 'שם החללית', shape: 'צורה', c_body: 'גוף', c_accent: 'צבע משני', c_glow: 'זוהר', aura: 'הילה', fx: 'אפקט', gun: 'סוג ירייה', mirror: 'מראה (סטיקרים בשני הצדדים)', none_o: 'בלי',
     stickers: 'סטיקרים (עד 10)', add_st: '+ סטיקר', st_text: 'טקסט', x: 'ימינה/שמאלה', y: 'למעלה/למטה', size: 'גודל', rot: 'סיבוב', del: 'מחיקה',
+    offer: 'הצעה מהחנות (לא חובה)', offer_hint: 'אחרי המימוש השחקן רואה הצעה עם כפתור שפותח את החנות ומסמן את הפריט.', o_none: 'בלי הצעה', o_shop: 'החנות', o_up: 'השדרוגים', o_upx: 'שדרוג: {x}', o_ship: 'חללית: {x}', e_bad_offer: 'הצעה לא תקינה',
     access: 'סוג הרשאה', a_code: 'כל מי שיודע את הקוד', a_code_d: 'מקלידים את הקוד במשחק', a_gift: 'מתנה לכולם', a_gift_d: 'מופיע לכל השחקנים בקודים ומתנות', a_players: 'רק שחקנים שבחרתי', a_players_d: 'רק להם, עם ההודעה', a_off: 'כבוי', a_off_d: 'אף אחד לא יכול לממש',
     players: 'שחקנים שמקבלים', players_hint: 'השחקנים שנבחרו רואים אותו בקודים ומתנות שלהם, בכל סוג הרשאה.', p_search: 'חיפוש שחקן…',
     create: 'יצירת קופון', creating: 'יוצר…', created: 'הקופון {x} נוצר! ✓', save: 'שמירה', saved: 'נשמר ✓', edit_t: 'אפשר לשנות רק את סוג ההרשאה ואת השחקנים',
@@ -156,6 +157,7 @@
     ships: 'Existing ships', ships_hint: 'Pick as many as you like', picked: 'Picked: {n}', design: 'Design a new ship', design_on: 'Add a ship I design', design_hint: 'Every player who redeems it gets their own copy of the ship.',
     d_name: 'Ship name', shape: 'Shape', c_body: 'Body', c_accent: 'Accent', c_glow: 'Glow', aura: 'Aura', fx: 'Effect', gun: 'Shot', mirror: 'Mirror (stickers on both sides)', none_o: 'None',
     stickers: 'Stickers (up to 10)', add_st: '+ Sticker', st_text: 'Text', x: 'Left/right', y: 'Up/down', size: 'Size', rot: 'Rotate', del: 'Remove',
+    offer: 'Shop offer (optional)', offer_hint: 'After redeeming, the player sees an offer with a button that opens the shop on that item.', o_none: 'No offer', o_shop: 'The shop', o_up: 'The upgrades', o_upx: 'Upgrade: {x}', o_ship: 'Ship: {x}', e_bad_offer: 'Bad offer',
     access: 'Access', a_code: 'Anyone with the code', a_code_d: 'They type the code in the game', a_gift: 'A gift for everyone', a_gift_d: 'Shows up for every player in Codes & gifts', a_players: 'Only players I choose', a_players_d: 'Only them, with the message', a_off: 'Off', a_off_d: 'Nobody can redeem it',
     players: 'Players who get it', players_hint: 'The chosen players see it in their Codes & gifts, whatever the access.', p_search: 'Search a player…',
     create: 'Create coupon', creating: 'Creating…', created: 'Coupon {x} created! ✓', save: 'Save', saved: 'Saved ✓', edit_t: 'Only the access and the players can change',
@@ -356,6 +358,13 @@
       '<button type="button" class="sm red" data-stdel="' + i + '">' + T.del + '</button></div>' +
       rng('x', -45, 45, T.x) + rng('y', -45, 45, T.y) + rng('s', 4, 40, T.size) + rng('r', -180, 180, T.rot) + '</div>';
   }
+  var UPS = he ? { weapon: 'נשק', shield: 'מגן', magnet: 'מגנט', life: 'חיים', rate: 'קצב ירי', power: 'זמן כוח', luck: 'מזל', sides: 'יריות צד', buddy: 'מלווה' }
+                : { weapon: 'Weapon', shield: 'Shield', magnet: 'Magnet', life: 'Lives', rate: 'Fire rate', power: 'Power time', luck: 'Luck', sides: 'Side shots', buddy: 'Companion' };
+  function offerLabel(o) { var m = /^(shop|up|ship)(?::(.+))?$/.exec(o || ''); if (!m) return ''; return m[1] === 'shop' ? T.o_shop : m[1] === 'up' ? (m[2] ? tr('o_upx', { x: UPS[m[2]] || m[2] }) : T.o_up) : tr('o_ship', { x: shipName(m[2]) }); }
+  function offerOpts() {
+    var o = [''].concat(['shop', 'up'], Object.keys(UPS).map(function (k) { return 'up:' + k; }), shipList().filter(function (s) { return !s.secret; }).map(function (s) { return 'ship:' + s.id; }));
+    return o.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v ? offerLabel(v) : T.o_none) + '</option>'; }).join('');
+  }
   function drawMaker() {
     var el = $('maker');
     el.innerHTML = '<h2>✨ ' + T.maker + '</h2>' +
@@ -368,6 +377,7 @@
       '<div class="ships" id="m-ships">' + shipList().map(function (s) { return '<div class="sh" data-ship="' + esc(s.id) + '"><img src="' + shipImg(s.id) + '" alt="">' + esc(shipName(s.id)) + '</div>'; }).join('') + '</div>' +
       '<h3>🎨 ' + T.design + '</h3><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="m-des-on"> ' + T.design_on + '</label><div class="hint">' + T.design_hint + '</div>' +
       '<div id="m-des" hidden style="margin-top:10px"></div>' +
+      '<h3>🛒 ' + T.offer + '</h3><div class="hint" style="margin:-4px 0 8px">' + T.offer_hint + '</div><select class="in" id="m-offer">' + offerOpts() + '</select>' +
       '<h3>🔐 ' + T.access + '</h3>' + accessBoxes('m-access', form.access) +
       '<h3>👥 ' + T.players + '</h3><div class="hint" style="margin:-4px 0 8px">' + T.players_hint + '</div>' +
       '<input class="in search" id="m-psearch" placeholder="' + esc(T.p_search) + '"><div class="chips2" id="m-players"></div>' +
@@ -416,7 +426,7 @@
   function errMsg(e) {
     var m = String(e || ''); var nd = /no_device:(.*)/.exec(m); if (nd) return tr('e_no_device', { x: nd[1] }); var p = /no_player:(.*)/.exec(m);
     if (p) return tr('e_no_player', { x: '@' + p[1] });
-    var k = { bad_code: 'e_bad_code', code_taken: 'e_code_taken', bad_amount: 'e_bad_amount', empty_coupon: 'empty', dev_denied: 'e_dev_denied' };
+    var k = { bad_offer: 'e_bad_offer', bad_code: 'e_bad_code', code_taken: 'e_code_taken', bad_amount: 'e_bad_amount', empty_coupon: 'empty', dev_denied: 'e_dev_denied' };
     for (var x in k) if (m.indexOf(x) >= 0) return T[k[x]];
     return tr('e_other', { x: m });
   }
@@ -428,7 +438,7 @@
     var st = $('m-st'), go = $('m-go'), coins = parseAmt($('m-coins').value), gems = parseAmt($('m-gems').value);
     if (isNaN(coins) || isNaN(gems)) { st.className = 'err'; st.textContent = T.e_bad_amount; return; }
     var body = { code: $('m-code').value.trim().toUpperCase(), coins: coins, gems: gems, ships: form.ships, note: $('m-note').value,
-      max_uses: +$('m-max').value || null, access: form.access, players: form.players };
+      max_uses: +$('m-max').value || null, access: form.access, players: form.players, offer: $('m-offer').value || null };
     if (form.designOn) { body.design = JSON.parse(JSON.stringify(spec)); body.design_name = $('d-name').value; }
     go.disabled = true; st.className = ''; st.textContent = T.creating;
     api('POST', body).then(function (r) {
@@ -455,6 +465,7 @@
       '<div class="rw2">' + (c.coins ? '<span>🪙 ' + fmt(c.coins) + '</span>' : '') + (c.gems ? '<span>💎 ' + fmt(c.gems) + '</span>' : '') +
         (c.world ? '<span>🌌 ' + esc(c.world) + '</span>' : '') + ships.map(function (s) { return '<img src="' + shipImg(s, 72) + '" title="' + esc(shipName(s)) + '" alt="">'; }).join('') + des + '</div>' +
       (c.note ? '<div class="note" dir="auto">' + esc(c.note) + '</div>' : '') +
+      (c.offer ? '<div class="note">🛒 ' + esc(offerLabel(c.offer)) + '</div>' : '') +
       '<div class="meta">' + tr('uses', { n: c.uses || 0 }) + (c.max_uses ? ' ' + tr('of', { n: c.max_uses }) : '') + ' · ' + tr('made', { x: new Date(c.created_at).toLocaleDateString(he ? 'he' : 'en') }) +
         (c.redeemed && c.redeemed.length ? '<br>' + tr('by', { x: c.redeemed.map(function (h) { return '@' + esc(h); }).join(', ') }) : '') + '</div>' +
       '<div class="edit"><div class="hint" style="margin-bottom:8px">✏️ ' + T.edit_t + '</div>' + accessBoxes('a-' + c.code, e.access) +

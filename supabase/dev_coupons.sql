@@ -14,6 +14,8 @@
 alter table public.coupons add column if not exists ships text[];
 alter table public.coupons add column if not exists design jsonb;
 alter table public.coupons add column if not exists design_name text;
+-- a shop offer shown after redeeming: 'shop', 'up' (the upgrades), 'up:<upgrade>' or 'ship:<ship>'
+alter table public.coupons add column if not exists offer text;
 
 create table if not exists public.dev_keys (hash text primary key, created_at timestamptz not null default now());
 alter table public.dev_keys enable row level security;   -- no policies: nobody reads it from outside
@@ -40,7 +42,7 @@ begin
   return jsonb_build_object(
     'coupons', coalesce((select jsonb_agg(jsonb_build_object(
         'code', c.code, 'coins', c.coins, 'gems', c.gems, 'ship', c.ship, 'ships', to_jsonb(c.ships), 'world', c.world,
-        'design', c.design, 'design_name', c.design_name, 'note', c.note, 'uses', c.uses, 'max_uses', c.max_uses,
+        'design', c.design, 'design_name', c.design_name, 'offer', c.offer, 'note', c.note, 'uses', c.uses, 'max_uses', c.max_uses,
         'created_at', c.created_at, 'access', public.ss_coupon_access(c),
         'players', coalesce((select jsonb_agg(g.handle order by g.granted_at) from public.coupon_grants g where g.code = c.code), '[]'::jsonb),
         'redeemed', coalesce((select jsonb_agg(p.handle) from public.coupon_redemptions r join public.profiles p on p.id = r.profile_id where r.code = c.code), '[]'::jsonb))
@@ -65,7 +67,7 @@ end $$;
 
 create or replace function public.dev_coupon_create(p_key text, p jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare v_code text; v_access text; v_ships text[]; v_design jsonb; v_coins bigint; v_gems bigint; v_max integer; v_note text;
+declare v_code text; v_access text; v_ships text[]; v_design jsonb; v_coins bigint; v_gems bigint; v_max integer; v_note text; v_offer text;
 begin
   perform public.ss_dev_auth(p_key);
   v_code := upper(trim(coalesce(p->>'code', '')));
@@ -79,11 +81,13 @@ begin
   if jsonb_typeof(p->'design') = 'object' then v_design := public.ss_custom_clean(p->'design'); end if;
   v_max := case when jsonb_typeof(p->'max_uses') = 'number' and (p->>'max_uses')::integer > 0 then (p->>'max_uses')::integer end;
   v_note := nullif(left(trim(coalesce(p->>'note', '')), 300), '');
+  v_offer := nullif(lower(trim(coalesce(p->>'offer', ''))), '');
+  if v_offer is not null and v_offer !~ '^(shop|up|up:[a-z0-9_-]{1,32}|ship:[a-z0-9_-]{1,32})$' then raise exception 'bad_offer'; end if;
   if v_coins = 0 and v_gems = 0 and cardinality(v_ships) = 0 and v_design is null then raise exception 'empty_coupon'; end if;
-  insert into public.coupons (code, coins, gems, ship, ships, design, design_name, max_uses, active, is_gift, personal, site, note)
+  insert into public.coupons (code, coins, gems, ship, ships, design, design_name, max_uses, active, is_gift, personal, site, note, offer)
   values (v_code, v_coins, v_gems, v_ships[1], nullif(v_ships, '{}'), v_design,
           case when v_design is not null then public.ss_custom_name(p->>'design_name') end, v_max,
-          v_access <> 'off', v_access = 'gift', v_access = 'players', false, v_note);
+          v_access <> 'off', v_access = 'gift', v_access = 'players', false, v_note, v_offer);
   perform public.ss_dev_set_players(v_code, array(select jsonb_array_elements_text(coalesce(p->'players', '[]'::jsonb))));
   return jsonb_build_object('code', v_code);
 end $$;
@@ -141,7 +145,7 @@ begin
   end if;
   update public.profiles set data = v_data, updated_at = now() where id = p_id;
   return jsonb_build_object('code', v.code, 'coins', v.coins, 'gems', v.gems, 'ship', v.ship, 'ships', to_jsonb(v_all), 'custom', v_custom,
-                            'world', v.world, 'note', coalesce(g.note, v.note));
+                            'world', v.world, 'note', coalesce(g.note, v.note), 'offer', v.offer);
 end $$;
 
 -- the gift list: also the extra ships and the designed ship (to show them before claiming)
