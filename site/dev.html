@@ -141,6 +141,7 @@
     d_name: 'שם החללית', shape: 'צורה', c_body: 'גוף', c_accent: 'צבע משני', c_glow: 'זוהר', aura: 'הילה', fx: 'אפקט', gun: 'סוג ירייה', mirror: 'מראה (סטיקרים בשני הצדדים)', none_o: 'בלי',
     stickers: 'סטיקרים (עד 10)', add_st: '+ סטיקר', st_text: 'טקסט', x: 'ימינה/שמאלה', y: 'למעלה/למטה', size: 'גודל', rot: 'סיבוב', del: 'מחיקה',
     offer: 'הצעה מהחנות (לא חובה)', offer_hint: 'אחרי המימוש השחקן רואה הצעה עם כפתור שפותח את החנות ומסמן את הפריט.', o_none: 'בלי הצעה', o_shop: 'החנות', o_up: 'השדרוגים', o_upx: 'שדרוג: {x}', o_ship: 'חללית: {x}', e_bad_offer: 'הצעה לא תקינה',
+    sg_t: '🔏 חתימה אוטומטית ל-iPhone', sg_d: 'בוחרים את ה-zip של התעודה (‎.p12, ‎.mobileprovision ו-password.txt). הקובץ לא נשלח לשום מקום: הדף רק הופך אותו לטקסט, ואתם מדביקים אותו כ-Secret ב-GitHub. מאז כל גרסה נחתמת לבד ומקבלת קישור התקנה.', sg_pick: 'בחירת ה-zip', sg_ok: 'נמצא', sg_miss: 'חסר', sg_s1: '1. העתקת השם', sg_s2: '2. העתקת התוכן', sg_s3: '3. פתיחת GitHub ← New secret', sg_steps: 'ב-GitHub: מדביקים את השם ב-Name ואת התוכן ב-Secret, ולוחצים Add secret.', sg_big: 'הקובץ גדול מדי ל-Secret (עד 48KB אחרי ההמרה).', sg_notzip: 'זה לא קובץ zip.',
     access: 'סוג הרשאה', a_code: 'כל מי שיודע את הקוד', a_code_d: 'מקלידים את הקוד במשחק', a_gift: 'מתנה לכולם', a_gift_d: 'מופיע לכל השחקנים בקודים ומתנות', a_players: 'רק שחקנים שבחרתי', a_players_d: 'רק להם, עם ההודעה', a_off: 'כבוי', a_off_d: 'אף אחד לא יכול לממש',
     players: 'שחקנים שמקבלים', players_hint: 'השחקנים שנבחרו רואים אותו בקודים ומתנות שלהם, בכל סוג הרשאה.', p_search: 'חיפוש שחקן…',
     create: 'יצירת קופון', creating: 'יוצר…', created: 'הקופון {x} נוצר! ✓', save: 'שמירה', saved: 'נשמר ✓', edit_t: 'אפשר לשנות רק את סוג ההרשאה ואת השחקנים',
@@ -158,6 +159,7 @@
     d_name: 'Ship name', shape: 'Shape', c_body: 'Body', c_accent: 'Accent', c_glow: 'Glow', aura: 'Aura', fx: 'Effect', gun: 'Shot', mirror: 'Mirror (stickers on both sides)', none_o: 'None',
     stickers: 'Stickers (up to 10)', add_st: '+ Sticker', st_text: 'Text', x: 'Left/right', y: 'Up/down', size: 'Size', rot: 'Rotate', del: 'Remove',
     offer: 'Shop offer (optional)', offer_hint: 'After redeeming, the player sees an offer with a button that opens the shop on that item.', o_none: 'No offer', o_shop: 'The shop', o_up: 'The upgrades', o_upx: 'Upgrade: {x}', o_ship: 'Ship: {x}', e_bad_offer: 'Bad offer',
+    sg_t: '🔏 Automatic iPhone signing', sg_d: 'Pick the certificate zip (.p12, .mobileprovision and password.txt). The file is not sent anywhere: this page only turns it into text, which you paste as a GitHub secret. From then on every release is signed and gets an install link.', sg_pick: 'Pick the zip', sg_ok: 'found', sg_miss: 'missing', sg_s1: '1. Copy the name', sg_s2: '2. Copy the content', sg_s3: '3. Open GitHub → New secret', sg_steps: 'On GitHub: paste the name in Name and the content in Secret, then press Add secret.', sg_big: 'The file is too big for a secret (48KB max after converting).', sg_notzip: 'This is not a zip file.',
     access: 'Access', a_code: 'Anyone with the code', a_code_d: 'They type the code in the game', a_gift: 'A gift for everyone', a_gift_d: 'Shows up for every player in Codes & gifts', a_players: 'Only players I choose', a_players_d: 'Only them, with the message', a_off: 'Off', a_off_d: 'Nobody can redeem it',
     players: 'Players who get it', players_hint: 'The chosen players see it in their Codes & gifts, whatever the access.', p_search: 'Search a player…',
     create: 'Create coupon', creating: 'Creating…', created: 'Coupon {x} created! ✓', save: 'Save', saved: 'Saved ✓', edit_t: 'Only the access and the players can change',
@@ -203,8 +205,9 @@
           (isAdmin ? '<button data-once="' + f.id + '" data-name="' + esc(f.name) + '" data-size="' + f.size + '" data-tag="' + esc(b.tag) + '" title="' + esc(T.once) + '">🔗</button>' : '') + '</span>'; }).join('') + '</div><div data-oncebox></div></div>';
     }).join('') + (isAdmin ? '<h3 id="links-t" style="margin:22px 0 8px"></h3><div id="links"></div>' : '') : '<p>' + T.none + '</p>') +
       (isAdmin ? '<h3 style="margin:22px 0 4px">' + T.testers + '</h3><div class="hint" style="margin-bottom:8px">' + T.testers_d + '</div><div id="testers"></div>' +
-        '<div style="display:flex;gap:8px;margin-top:8px"><select class="in" id="t-add" style="margin:0;flex:1"></select><button class="sm" id="t-add-go">' + T.add_t + '</button></div>' : '');
-    if (isAdmin) { loadLinks(); loadLockPlayers(); loadTesters(); tab(startTab); } else tab('builds');
+        '<div style="display:flex;gap:8px;margin-top:8px"><select class="in" id="t-add" style="margin:0;flex:1"></select><button class="sm" id="t-add-go">' + T.add_t + '</button></div>' +
+        '<div id="sign"></div>' : '');
+    if (isAdmin) { loadLinks(); loadLockPlayers(); loadTesters(); drawSign(); tab(startTab); } else tab('builds');
   }).catch(function () { gate(T.error); });
 
   // ---------- the second step: a code from an authenticator app ----------
@@ -243,6 +246,36 @@
     }).catch(function () {});
   }
   var devPlayers = [];   // players of the SpaceShip Dev server (testers are on that server)
+  // ---------- iPhone signing: the certificate zip -> base64 for the IOS_CERT_ZIP GitHub secret (all in this browser) ----------
+  function drawSign() {
+    var el = $('sign'); if (!el) return;
+    el.innerHTML = '<h3 style="margin:22px 0 4px">' + T.sg_t + '</h3><div class="hint" style="margin-bottom:8px">' + T.sg_d + '</div>' +
+      '<label class="sm" style="display:inline-block;cursor:pointer">📁 ' + T.sg_pick + '<input type="file" id="sg-f" accept=".zip,application/zip" hidden></label><div id="sg-out" style="margin-top:10px"></div>';
+    $('sg-f').onchange = function () {
+      var f = this.files[0], out = $('sg-out'); if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var u = new Uint8Array(rd.result);
+        if (u[0] !== 0x50 || u[1] !== 0x4b) { out.innerHTML = '<p class="err">' + T.sg_notzip + '</p>'; return; }
+        // the file names are stored as plain text in a zip
+        var names = ''; for (var i = 0; i < u.length; i++) names += String.fromCharCode(u[i] < 128 ? u[i] : 32);
+        names = names.toLowerCase();
+        var has = [['.p12', /\.p12/], ['.mobileprovision', /\.mobileprovision/], ['password.txt', /password\.txt/]].map(function (x) { return (x[1].test(names) ? '✅ ' : '❌ ') + x[0] + ' · ' + (x[1].test(names) ? T.sg_ok : T.sg_miss); });
+        var bin = ''; for (var j = 0; j < u.length; j += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(j, j + 0x8000));
+        var b64 = btoa(bin);
+        var copyBtn = function (id, label) { return '<button class="sm" id="' + id + '" style="margin:4px 4px 0 0">' + label + '</button>'; };
+        out.innerHTML = '<div class="hint">' + has.join('<br>') + '<br>' + esc(f.name) + ' · ' + Math.round(b64.length / 1024) + 'KB</div>' +
+          (b64.length > 48000 ? '<p class="err">' + T.sg_big + '</p>' :
+          '<div style="margin-top:8px">' + copyBtn('sg-c1', T.sg_s1 + ': IOS_CERT_ZIP') + copyBtn('sg-c2', T.sg_s2) +
+          '<a class="sm" style="display:inline-block;margin-top:4px;text-decoration:none" target="_blank" rel="noopener" href="https://github.com/itamarnintendo04-arch/SpaceShip/settings/secrets/actions/new">' + T.sg_s3 + '</a></div><div class="hint" style="margin-top:6px">' + T.sg_steps + '</div>');
+        var cp = function (id, text) { var b = $(id); if (!b) return; var l = b.textContent; b.onclick = function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(function () { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); })
+            .then(function () { b.textContent = T.copied; setTimeout(function () { b.textContent = l; }, 2000); }); }; };
+        cp('sg-c1', 'IOS_CERT_ZIP'); cp('sg-c2', b64);
+      };
+      rd.readAsArrayBuffer(f);
+    };
+  }
   function drawTesters(list) {
     $('testers').innerHTML = list.length ? list.map(function (t) {
       return '<div class="build tester-row"><span><b>' + esc(t.name) + '</b> <small dir="ltr" style="color:var(--dim)">@' + esc(t.handle) + '</small><br><small style="color:var(--dim)">' + (t.has_token ? T.has_token : T.no_token) + '</small></span>' +
