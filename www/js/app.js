@@ -274,7 +274,8 @@
   // intent: 'login' (sign in / create a player) or 'link' (attach Google to the signed-in player)
   async function signInWithGoogle(intent) {
     Sfx.init();
-    const redirect = window.SSDesktop || NATIVE ? SS_CONFIG.OAUTH_APP_REDIRECT : webRedirect();
+    // apps: Google comes back to the website, which opens the app (SpaceShip Dev with ?app=dev)
+    const redirect = window.SSDesktop || NATIVE ? SS_CONFIG.OAUTH_SITE_REDIRECT + (window.SS_DEV ? '?app=dev' : '') : webRedirect();
     store.set('ss_g_intent', intent);
     toast(t('opening_google'));
     try {

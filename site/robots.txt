@@ -3,6 +3,7 @@ Allow: /
 Disallow: /api/
 Disallow: /dev
 Disallow: /get
+Disallow: /oauth
 Disallow: /notify
 Disallow: /open
 Disallow: /gift

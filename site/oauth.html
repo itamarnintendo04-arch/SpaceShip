@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpaceShip</title>
+<meta name="theme-color" content="#05021a">
+<link rel="icon" href="/img/icon-256.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; text-align: center; }
+  .oc { width: min(420px, 100%); padding: 30px 22px; border-radius: 24px; background: var(--card); border: 1px solid var(--line2); }
+  .oc img { width: 88px; height: 88px; border-radius: 22px; }
+  .oc p { color: var(--muted); }
+  .go { display: inline-block; margin-top: 10px; padding: 14px 24px; border-radius: 16px; background: linear-gradient(135deg, #7c3aed, #ea580c); color: #fff; font-weight: 900; text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="wrap"><div class="oc">
+  <img src="/img/icon-256.png" alt="">
+  <h1 id="t">SpaceShip</h1>
+  <p id="s"></p>
+  <a class="go" id="go" href="#"></a>
+</div></main>
+<script>
+  // Back from "Continue with Google": hand the sign-in result (?code=… or ?error=…) to the app.
+  // ?app=dev sends it to SpaceShip Dev instead of the regular game.
+  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
+  var q = new URLSearchParams(location.search), app = q.get('app') === 'dev' ? 'com.spaceship.game.dev' : 'com.spaceship.game';
+  q.delete('app');
+  var target = app + '://oauth' + (q.toString() ? '?' + q.toString() : '') + (location.hash || '');
+  document.getElementById('t').textContent = he ? 'חוזרים למשחק…' : 'Back to the game…';
+  document.getElementById('s').textContent = he ? 'אם האפליקציה לא נפתחה לבד, לחצו על הכפתור.' : 'If the app did not open by itself, press the button.';
+  var go = document.getElementById('go'); go.href = target; go.textContent = he ? '🚀 פתיחת SpaceShip' : '🚀 Open SpaceShip';
+  location.replace(target);
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@ const { app, BrowserWindow, shell, ipcMain, nativeImage } = require('electron');
 // "Continue with Google" goes through the game's own Supabase Auth
 const SIGNIN_AUTH = 'https://unpzeskbzovolyqsqzna.supabase.co/auth/v1/authorize';
 const OAUTH_REDIRECT = 'com.spaceship.game://oauth';
+// Google comes back through the website (it would open the app); the desktop window catches that page first
+const SITE_OAUTH = 'https://spaceship-site.vercel.app/oauth';
 const path = require('path');
 
 function createWindow() {
@@ -43,7 +45,7 @@ ipcMain.handle('ss-oauth', (event, url, redirect) => new Promise((resolve, rejec
   win.webContents.setUserAgent(win.webContents.getUserAgent().replace(/\s*Electron\/\S+/, '').replace(/\s*SpaceShip\/\S+/, ''));
   let done = false;
   const check = (e, target) => {
-    if (target && target.startsWith(OAUTH_REDIRECT)) { if (e && e.preventDefault) e.preventDefault(); done = true; resolve(target); win.close(); }
+    if (target && (target.startsWith(OAUTH_REDIRECT) || target.startsWith(SITE_OAUTH))) { if (e && e.preventDefault) e.preventDefault(); done = true; resolve(target); win.close(); }
   };
   win.webContents.on('will-redirect', (e, target) => check(e, target));
   win.webContents.on('will-navigate', (e, target) => check(e, target));
