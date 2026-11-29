@@ -1,7 +1,7 @@
 #!/bin/bash
 # Signs the iPhone app with a certificate kept in GitHub secrets (never in the code: the repository is public).
-#   IOS_CERT_ZIP       the certificate zip (a .p12 and a .mobileprovision inside), in base64
-#   IOS_CERT_PASSWORD  the .p12 password
+#   IOS_CERT_ZIP       the certificate zip, in base64: a .p12, a .mobileprovision and password.txt (only the .p12 password)
+#   IOS_CERT_PASSWORD  optional: used only when the zip has no password.txt
 # Makes SpaceShip-iOS.ipa (signed) and SpaceShip-iOS.plist (the manifest for the itms-services:// install link).
 # Usage: scripts/ios-sign.sh <App.app> <version> <ipa url>
 # Without the secrets it does nothing (the release keeps only the unsigned .ipa).
@@ -16,12 +16,18 @@ P12=$(find "$W/c" -iname '*.p12' -not -path '*/__MACOSX/*' | head -1)
 PROV=$(find "$W/c" -iname '*.mobileprovision' -not -path '*/__MACOSX/*' | head -1)
 [ -n "$P12" ] && [ -n "$PROV" ] || { echo "::error::The zip needs a .p12 and a .mobileprovision"; exit 1; }
 
+PWF=$(find "$W/c" -iname 'password.txt' -not -path '*/__MACOSX/*' | head -1)
+if [ -n "$PWF" ]; then
+  IFS= read -r CERT_PW < "$PWF" || true          # the first line only
+  CERT_PW="${CERT_PW#$'\xEF\xBB\xBF'}"; CERT_PW="${CERT_PW%$'\r'}"   # Windows Notepad: BOM and CRLF
+  CERT_PW="${CERT_PW#"${CERT_PW%%[![:space:]]*}"}"; CERT_PW="${CERT_PW%"${CERT_PW##*[![:space:]]}"}"
+else CERT_PW="${IOS_CERT_PASSWORD:-}"; fi
 KC="$W/sign.keychain-db"; KP=$(openssl rand -hex 16)
 security create-keychain -p "$KP" "$KC"
 security set-keychain-settings -lut 21600 "$KC"
 security unlock-keychain -p "$KP" "$KC"
-security import "$P12" -k "$KC" -P "${IOS_CERT_PASSWORD:-}" -T /usr/bin/codesign -f pkcs12 >/dev/null \
-  || { echo "::error::Could not open the .p12 (wrong IOS_CERT_PASSWORD?)"; exit 1; }
+security import "$P12" -k "$KC" -P "$CERT_PW" -T /usr/bin/codesign -f pkcs12 >/dev/null \
+  || { echo "::error::Could not open the .p12 (wrong password in password.txt?)"; exit 1; }
 security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" >/dev/null
 security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
 IDENT=$(security find-identity -v -p codesigning "$KC" | awk 'NR==1 && $2 ~ /^[0-9A-F]{40}$/ {print $2}')

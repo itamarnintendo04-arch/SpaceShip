@@ -184,9 +184,9 @@ Two players on one computer (WASD + arrows, or two gamepads). Mouse, keyboard an
 
 The iOS build is **unsigned**. For a signed iPhone download, sign it yourself and put the link in the website's `IOS_DOWNLOAD_URL` (below).
 
-**Automatic signing.** Each release can also sign the iPhone app and make an install link. Add two GitHub repository **secrets** (Settings → Secrets and variables → Actions). Never put them in the code: the repository is public.
-- `IOS_CERT_ZIP`: the certificate zip (a `.p12` and a `.mobileprovision` inside), as base64. On Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.zip")) | Set-Clipboard`. On a Mac: `base64 -i cert.zip | pbcopy`.
-- `IOS_CERT_PASSWORD`: the `.p12` password.
+**Automatic signing.** Each release can also sign the iPhone app and make an install link. Add one GitHub repository **secret** (Settings → Secrets and variables → Actions). Never put them in the code: the repository is public.
+- `IOS_CERT_ZIP`: the certificate zip, as base64. Inside: a `.p12`, a `.mobileprovision` and `password.txt` (only the `.p12` password). On Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.zip")) | Set-Clipboard`. On a Mac: `base64 -i cert.zip | pbcopy`.
+- `IOS_CERT_PASSWORD` (optional): the `.p12` password, only if the zip has no `password.txt`.
 
 The build (`scripts/ios-sign.sh`) then adds `SpaceShip-iOS.ipa` (signed) and `SpaceShip-iOS.plist` (its manifest) to the release. The website's iPhone button becomes `itms-services://?action=download-manifest&url=https://spaceship-site.vercel.app/api/config?manifest=ios`, which installs straight from Safari. The game's **Update now** uses it too. `IOS_DOWNLOAD_URL`, if set, still wins. Without the secrets, nothing changes.
 
