@@ -43,12 +43,12 @@
     load: 'טוען…', sub: 'גרסת הפיתוח הפרטית של SpaceShip', go: '⬇️ הורדה', going: 'מכין את ההורדה…', once: 'הקישור הזה עובד פעם אחת בלבד: אחרי ההורדה הוא נסגר.',
     done: 'ההורדה התחילה!', done_sub: 'הקישור נסגר עכשיו. אחרי ההתקנה נכנסים עם החשבון הקיים שלך (מפתח כניסה) - לא פותחים חשבון חדש.',
     used: 'הקישור כבר נוצל', used_sub: 'הקישור הזה עבד פעם אחת וכבר לא פעיל.', expired: 'פג תוקף הקישור', expired_sub: 'הקישור הזה כבר לא פעיל.',
-    wrong_device: 'המכשיר הזה לא מורשה', wrong_device_sub: 'הקישור הזה עובד רק מהטלפון של השחקן שהוא נשלח אליו. אם זה הטלפון שלך, פתח את הקישור ב-Chrome.', locked: '🔒 רק מהמכשיר של השחקן שהקישור נשלח אליו', missing: 'הקישור לא קיים', missing_sub: 'בדקו שהעתקתם את כל הקישור.', fail: 'משהו השתבש', fail_sub: 'נסו שוב בעוד רגע - הקישור עדיין פעיל.'
+    wrong_device: 'המכשיר הזה לא מורשה', wrong_device_sub: 'הקישור הזה עובד רק מהטלפון של השחקן שהוא נשלח אליו. אם זה הטלפון שלך, פתח את הקישור ב-Chrome.', locked: '🔒 רק מהמכשיר של השחקן שהקישור נשלח אליו', newest: 'הגרסה העדכנית ביותר', missing: 'הקישור לא קיים', missing_sub: 'בדקו שהעתקתם את כל הקישור.', fail: 'משהו השתבש', fail_sub: 'נסו שוב בעוד רגע - הקישור עדיין פעיל.'
   } : {
     load: 'Loading…', sub: 'The private development version of SpaceShip', go: '⬇️ Download', going: 'Preparing the download…', once: 'This link works only once: after the download it closes.',
     done: 'The download started!', done_sub: 'The link is now closed. After installing, sign in with your existing account (login key) - do not create a new one.',
     used: 'This link was already used', used_sub: 'It worked once and is no longer active.', expired: 'This link expired', expired_sub: 'It is no longer active.',
-    wrong_device: 'This device is not allowed', wrong_device_sub: 'This link works only from the phone of the player it was sent to. If this is your phone, open the link in Chrome.', locked: '🔒 Only from the device of the player it was sent to', missing: 'This link does not exist', missing_sub: 'Check that you copied the whole link.', fail: 'Something went wrong', fail_sub: 'Try again in a moment - the link still works.'
+    wrong_device: 'This device is not allowed', wrong_device_sub: 'This link works only from the phone of the player it was sent to. If this is your phone, open the link in Chrome.', locked: '🔒 Only from the device of the player it was sent to', newest: 'the newest version', missing: 'This link does not exist', missing_sub: 'Check that you copied the whole link.', fail: 'Something went wrong', fail_sub: 'Try again in a moment - the link still works.'
   };
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
   var $ = function (id) { return document.getElementById(id); };
@@ -62,7 +62,8 @@
   var kind = function (n) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(n)) return KIND[i][1]; return ''; };
   fetch('/api/dev/once?id=' + encodeURIComponent(id), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (d.state !== 'ok') return err(d.state === 'used' ? 'used' : d.state === 'expired' ? 'expired' : 'missing');
-    $('file').innerHTML = esc(kind(d.name) || d.name) + (d.tag ? ' · ' + esc(d.tag) : '') + '<small dir="ltr">' + esc(d.name) + (d.size ? ' · ' + (d.size / 1048576).toFixed(1) + ' MB' : '') + '</small>';
+    $('file').innerHTML = d.latest ? esc(kind(d.name) || d.name) + ' · ' + T.newest
+      : esc(kind(d.name) || d.name) + (d.tag ? ' · ' + esc(d.tag) : '') + '<small dir="ltr">' + esc(d.name) + (d.size ? ' · ' + (d.size / 1048576).toFixed(1) + ' MB' : '') + '</small>';
     if (d.locked) { $('t-locked').hidden = false; $('t-locked').textContent = T.locked; }
     view('ok');
   }).catch(function () { err('fail'); });

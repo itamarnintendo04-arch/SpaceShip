@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
     const b = await readBody(req), id = crypto.randomBytes(18).toString('base64url');
     const hours = Math.max(1, Math.min(336, +b.hours || 72));
     const made = await rpc('dev_link_create', { p: { id, asset: String(b.asset || ''), name: String(b.name || 'file'), size: String(+b.size || ''), tag: String(b.tag || ''),
-      hours, by: s.l, player: String(b.player || ''), secret: seal({ t: s.t, a: String(b.asset), e: Date.now() + hours * 3600e3 + 600e3 }) } });
-    return send(200, { id, url: origin(req) + '/get/' + id, player: made.player, models: made.models });
+      hours, by: s.l, player: String(b.player || ''), latest: b.latest !== false, secret: seal({ t: s.t, a: String(b.asset), e: Date.now() + hours * 3600e3 + 600e3 }) } });
+    return send(200, { id, url: origin(req) + '/get/' + id, player: made.player, models: made.models, latest: made.latest });
   } catch (e) { return send(400, { error: String(e.message).slice(0, 120) }); }
 };

@@ -3,6 +3,7 @@
 //   POST {id, model} -> (a locked link: only from the player's phone model) uses the link up (only the first press wins) and returns GitHub's short-lived download address
 // A link preview (chat apps open links to show a card) only does GET, so it never uses the link up.
 const { REPO, configured, rpc, readBody, open, gh } = require('../_dev');
+const KINDS = [/\.ipa$/i, /\.apk$/i, /setup.*\.exe$/i, /portable.*\.exe$/i, /\.dmg$/i, /\.appimage$/i];
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
   const send = (st, o) => { res.statusCode = st; res.end(JSON.stringify(o)); };
@@ -19,9 +20,17 @@ module.exports = async (req, res) => {
     let l; try { l = await rpc('dev_link_use', { p_id: id, p_model: model }); }
     catch (e) { return /wrong_device/.test(e.message) ? send(403, { state: 'wrong_device' }) : send(410, { state: 'used' }); }
     const s = open(l.secret);
-    const r = s && String(s.a) === String(l.asset) ? await gh(`/repos/${REPO}/releases/assets/${l.asset}`, s.t, { headers: { Accept: 'application/octet-stream' }, redirect: 'manual' }) : null;
+    let asset = l.asset, name = l.name;
+    // "always the newest": the same kind of file (Android, iPhone, Windows...) from the newest dev-N build
+    if (s && l.latest) {
+      const kind = KINDS.find(k => k.test(l.name));
+      const rl = await gh(`/repos/${REPO}/releases?per_page=50`, s.t);
+      const builds = rl.ok ? (await rl.json()).filter(d => /^dev-\d+$/.test(d.tag_name || '')).sort((a, b) => +b.tag_name.slice(4) - +a.tag_name.slice(4)) : [];
+      for (const b of builds) { const f = kind && (b.assets || []).find(a => kind.test(a.name)); if (f) { asset = f.id; name = f.name; break; } }
+    }
+    const r = s && String(s.a) === String(l.asset) ? await gh(`/repos/${REPO}/releases/assets/${asset}`, s.t, { headers: { Accept: 'application/octet-stream' }, redirect: 'manual' }) : null;
     const to = r && r.headers.get('location');
     if (!to) { await rpc('dev_link_release', { p_id: id }).catch(() => {}); return send(502, { error: 'github' }); }
-    return send(200, { url: to, name: l.name });
+    return send(200, { url: to, name });
   } catch (e) { return send(500, { error: 'server' }); }
 };
