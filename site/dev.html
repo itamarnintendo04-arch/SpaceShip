@@ -32,6 +32,7 @@
   .files a small { color: var(--dim); font-weight: 500; margin-inline-start: 6px; }
   .err { color: #fb7185; font-weight: 700; } .ok { color: #4ade80; font-weight: 700; }
   [hidden] { display: none !important; }
+  #mfa-qr svg { width: 230px; height: 230px; display: block; }
   .or2 { display: flex; align-items: center; gap: 10px; color: var(--dim); margin: 20px 0 8px; font-size: 13px; } .or2::before, .or2::after { content: ''; flex: 1; height: 1px; background: var(--line2); }
   .tester-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; }
   /* tabs */
@@ -94,6 +95,22 @@
     <form id="tk-form" style="display:flex;gap:8px"><input class="in" id="tk" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SSDEV-…" style="margin:0;text-transform:uppercase"><button class="sm" id="tk-go" type="submit"></button></form>
     <p class="err" id="tk-err" hidden></p>
   </div>
+  <div class="box" id="mfa" hidden>
+    <div style="font-size:42px">🔐</div>
+    <h2 id="mfa-t" style="margin:6px 0"></h2>
+    <p id="mfa-s"></p>
+    <div id="mfa-setup" hidden>
+      <div id="mfa-qr" style="background:#fff;display:inline-block;padding:12px;border-radius:16px;line-height:0"></div>
+      <p class="hint" id="mfa-man" style="margin-top:10px"></p>
+      <code id="mfa-sec" dir="ltr" style="display:inline-block;padding:8px 12px;border-radius:10px;background:rgba(5,2,26,.6);font-size:15px;letter-spacing:1px;word-break:break-all"></code>
+    </div>
+    <form id="mfa-form" style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+      <input class="in" id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456" style="margin:0;width:150px;text-align:center;font-size:22px;letter-spacing:4px">
+      <button class="sm" type="submit" id="mfa-go"></button>
+    </form>
+    <p class="err" id="mfa-err" hidden></p>
+    <p><a href="/api/dev/logout" id="mfa-out" style="color:var(--muted)"></a></p>
+  </div>
   <div id="list" hidden>
     <div class="me"><span id="me"></span><a href="/api/dev/logout" id="out" style="color:var(--muted)"></a></div>
     <div class="tabs2"><button data-tab="builds" class="on" id="tb-builds"></button><button data-tab="coupons" id="tb-coupons"></button></div>
@@ -106,6 +123,7 @@
     </div>
   </div>
 </div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="/js/art.js"></script>
 <script src="/js/ship-names.js"></script>
 <script>
@@ -113,6 +131,7 @@
   var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
   var T = he ? {
     sub: 'גרסת הפיתוח הפרטית · מנהלי הריפו ובודקים', gate: 'כדי להיכנס לאזור הפיתוח צריך להתחבר עם חשבון GitHub שמוגדר כמנהל (Admin) בריפו של SpaceShip.',
+    mfa_t: 'קוד אימות', mfa_s: 'הכניסו את הקוד בן 6 הספרות מאפליקציית האימות (Google Authenticator, 1Password…).', mfa_setup_t: 'חיבור אפליקציית אימות', mfa_setup_s: 'סרקו את הברקוד באפליקציית האימות (Google Authenticator, 1Password…), ואז הכניסו את הקוד בן 6 הספרות שמופיע בה. זה קורה רק בפעם הראשונה.', mfa_man: 'אי אפשר לסרוק? הכניסו את המפתח הזה ידנית:', mfa_go: 'אישור', mfa_bad: 'קוד שגוי. נשארו {n} ניסיונות.', mfa_many: 'יותר מדי ניסיונות. צריך להתחבר שוב עם GitHub.', mfa_exp: 'פג הזמן. רעננו את הדף כדי לקבל ברקוד חדש.', mfa_out: 'התחברות מחדש',
     gh: 'התחברות עם GitHub', denied: 'לחשבון {x} אין הרשאת מנהל בריפו.', error: 'ההתחברות נכשלה, נסו שוב.', setup: 'ההתחברות עם GitHub עוד לא הוגדרה באתר (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET ב-Vercel).',
     me: 'מחובר כ-{x}', out: 'התנתקות', none: 'אין עדיין גרסאות פיתוח.', newest: 'החדשה', loading: 'טוען…',
     or: 'או', tk_t: 'בודק/ת? הכניסו את טוקן הפיתוח מהגדרות האפליקציה SpaceShip Dev.', tk_go: 'כניסה עם טוקן', tk_bad: 'הטוקן לא תקין או שלא אושרת כבודק/ת.', tester: 'בודק/ת', no_service: 'מנהל צריך להיכנס ל-/dev פעם אחת כדי שההורדות יעבדו.', testers: '🧪 בודקים (נכנסים עם טוקן)', testers_d: 'שחקנים של שרת הפיתוח שיכולים להיכנס לכאן עם טוקן הפיתוח שלהם ולהוריד גרסאות פיתוח (רק הורדות).', add_t: 'הוספה', remove_t: 'הסרה', no_token: 'עוד לא פתח/ה את הטוקן באפליקציה', has_token: 'יש טוקן ✓', pick_player: 'בחרו שחקן…',
@@ -128,6 +147,7 @@
     e_bad_code: 'קוד לא תקין: 2-32 תווים, אותיות באנגלית, מספרים, - או _', e_code_taken: 'הקוד הזה כבר קיים', e_no_player: 'אין שחקן כזה: {x}', e_bad_amount: 'כמות לא תקינה', e_dev_denied: 'השרת עוד לא מכיר את המפתח של האתר (צריך לפתוח את /api/dev/claim פעם אחת)', e_other: 'שגיאה: {x}'
   } : {
     sub: 'The private development area · repository admins and testers', gate: 'To enter the development area, sign in with a GitHub account that is an Admin of the SpaceShip repository.',
+    mfa_t: 'Verification code', mfa_s: 'Enter the 6-digit code from your authenticator app (Google Authenticator, 1Password...).', mfa_setup_t: 'Connect an authenticator app', mfa_setup_s: 'Scan the barcode with your authenticator app (Google Authenticator, 1Password...), then enter the 6-digit code it shows. This happens only the first time.', mfa_man: 'Can\'t scan? Enter this key by hand:', mfa_go: 'Confirm', mfa_bad: 'Wrong code. {n} tries left.', mfa_many: 'Too many tries. Sign in with GitHub again.', mfa_exp: 'Time ran out. Refresh the page for a new barcode.', mfa_out: 'Sign in again',
     gh: 'Sign in with GitHub', denied: 'The account {x} is not an admin of the repository.', error: 'Sign-in failed, please try again.', setup: 'GitHub sign-in is not set up on the website yet (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET in Vercel).',
     me: 'Signed in as {x}', out: 'Sign out', none: 'No development builds yet.', newest: 'newest', loading: 'Loading…',
     or: 'or', tk_t: 'A tester? Enter the dev token from the SpaceShip Dev app (Settings).', tk_go: 'Sign in with token', tk_bad: 'The token is wrong, or you were not added as a tester.', tester: 'tester', no_service: 'An admin needs to open /dev once for downloads to work.', testers: '🧪 Testers (sign in with a token)', testers_d: 'Players of the dev server who can sign in here with their dev token and download dev builds (downloads only).', add_t: 'Add', remove_t: 'Remove', no_token: 'has not opened the token in the app yet', has_token: 'has a token ✓', pick_player: 'Choose a player…',
@@ -168,7 +188,7 @@
   if ($('gate').hidden) fetch('/api/dev/files', { credentials: 'same-origin' }).then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {
     var st = x[0], d = x[1];
     if (st === 503) return gate(T.setup);
-    if (st !== 200) return gate();
+    if (st !== 200) return mfaOrGate();
     $('list').hidden = false; $('gate').hidden = true;
     var isAdmin = d.user.role !== 'tester';
     $('me').innerHTML = (d.user.avatar ? '<img src="' + esc(d.user.avatar) + '" alt="">' : '') + esc(T.me.replace('{x}', '@' + d.user.login)) + (isAdmin ? '' : ' <span class="badge2 players">🧪 ' + T.tester + '</span>');
@@ -184,6 +204,33 @@
         '<div style="display:flex;gap:8px;margin-top:8px"><select class="in" id="t-add" style="margin:0;flex:1"></select><button class="sm" id="t-add-go">' + T.add_t + '</button></div>' : '');
     if (isAdmin) { loadLinks(); loadLockPlayers(); loadTesters(); tab(startTab); } else tab('builds');
   }).catch(function () { gate(T.error); });
+
+  // ---------- the second step: a code from an authenticator app ----------
+  function mfaOrGate() {
+    return fetch('/api/dev/mfa', { credentials: 'same-origin' }).then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {
+      if (x[0] !== 200) return gate();
+      var d = x[1], setup = d.need === 'setup';
+      $('gate').hidden = true; $('list').hidden = true; $('mfa').hidden = false;
+      $('mfa-t').textContent = setup ? T.mfa_setup_t : T.mfa_t; $('mfa-s').textContent = (setup ? T.mfa_setup_s : T.mfa_s) + ' (@' + d.login + ')';
+      $('mfa-go').textContent = T.mfa_go; $('mfa-out').textContent = T.mfa_out; $('mfa-setup').hidden = !setup;
+      if (setup) {
+        $('mfa-man').textContent = T.mfa_man; $('mfa-sec').textContent = d.secret.replace(/(.{4})/g, '$1 ').trim();
+        try { var qr = qrcode(0, 'M'); qr.addData(d.uri); qr.make(); $('mfa-qr').innerHTML = qr.createSvgTag(6, 0); } catch (e) { $('mfa-qr').hidden = true; }
+      }
+      $('mfa-code').focus();
+    }).catch(function () { gate(T.error); });
+  }
+  $('mfa-form').onsubmit = function (e) {
+    e.preventDefault(); var b = $('mfa-go'); b.disabled = true; $('mfa-err').hidden = true;
+    fetch('/api/dev/mfa', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-SS-Dev': '1' }, body: JSON.stringify({ code: $('mfa-code').value }) })
+      .then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {
+        if (x[0] === 200) return location.reload();
+        var d = x[1]; $('mfa-err').hidden = false;
+        $('mfa-err').textContent = d.error === 'too_many' ? T.mfa_many : d.error === 'setup_expired' ? T.mfa_exp : tr('mfa_bad', { n: d.left });
+        if (d.error === 'too_many') setTimeout(function () { location.href = '/dev'; }, 2500);
+        $('mfa-code').value = ''; $('mfa-code').focus();
+      }).catch(function () { $('mfa-err').hidden = false; $('mfa-err').textContent = T.error; }).then(function () { b.disabled = false; });
+  };
 
   // ---------- one-time download links ----------
   function fmtD(x) { return new Date(x).toLocaleString(he ? 'he' : 'en', { dateStyle: 'short', timeStyle: 'short' }); }

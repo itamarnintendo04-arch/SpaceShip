@@ -10,7 +10,8 @@ module.exports = async (req, res) => {
     if (!t.access_token) return go(res, '/dev?error=1');
     const [me, repo] = await Promise.all([gh('/user', t.access_token).then(r => r.json()), gh('/repos/' + REPO, t.access_token).then(r => r.json())]);
     if (!(repo.permissions && repo.permissions.admin)) return go(res, '/dev?denied=' + encodeURIComponent(me.login || ''));
-    setCookie(res, COOKIE, seal({ t: t.access_token, l: me.login, a: me.avatar_url, e: Date.now() + 7 * 864e5 }), 7 * 86400);
+    // m: false - the authenticator code is still needed (/api/dev/mfa); 15 minutes to enter it
+    setCookie(res, COOKIE, seal({ t: t.access_token, l: me.login, a: me.avatar_url, m: false, f: 0, e: Date.now() + 15 * 60000 }), 15 * 60);
     go(res, '/dev');
   } catch (e) { go(res, '/dev?error=1'); }
 };

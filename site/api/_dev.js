@@ -30,8 +30,17 @@ const setCookie = (res, name, val, maxAge) => {   // adds to the cookies already
 const gh = (path, token, opts = {}) => fetch('https://api.github.com' + path, Object.assign({}, opts, {
   headers: Object.assign({ 'User-Agent': 'spaceship-site', Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token }, opts.headers || {}) }));
 // the signed-in admin, or null (checks the repository permission with GitHub every time)
+// GitHub admin AND the authenticator code (s.m) - see api/_devroutes/mfa.js
 async function admin(req) {
-  const s = open(cookies(req)[COOKIE] || ''); if (!s) return null;
+  const s = open(cookies(req)[COOKIE] || ''); if (!s || !s.m) return null;
+  return ghAdmin(s);
+}
+// signed in with GitHub but the authenticator code is still missing
+async function pending(req) {
+  const s = open(cookies(req)[COOKIE] || ''); if (!s || s.m) return null;
+  return ghAdmin(s);
+}
+async function ghAdmin(s) {
   const r = await gh('/repos/' + REPO, s.t); if (!r.ok) return null;
   const d = await r.json(); return d.permissions && d.permissions.admin ? s : null;
 }
@@ -53,6 +62,21 @@ async function rpc(fn, args, db) {
 }
 const readBody = req => new Promise(ok => { if (req.body !== undefined) return ok(typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body);
   let b = ''; req.on('data', c => { b += c; if (b.length > 200000) req.destroy(); }); req.on('end', () => { try { ok(JSON.parse(b || '{}')); } catch (e) { ok({}); } }); });
+// ---- authenticator app codes (TOTP, RFC 6238: 6 digits, 30 seconds, SHA-1 - Google Authenticator, 1Password...) ----
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32enc = buf => { let bits = '', out = ''; for (const b of buf) bits += b.toString(2).padStart(8, '0'); for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)]; return out; };
+const b32dec = str => { let bits = ''; for (const c of String(str).replace(/=+$/, '').toUpperCase()) { const v = B32.indexOf(c); if (v < 0) continue; bits += v.toString(2).padStart(5, '0'); }
+  const out = []; for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(out); };
+function totp(secret, step) {
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(step));
+  const h = crypto.createHmac('sha1', b32dec(secret)).update(msg).digest(), o = h[h.length - 1] & 15;
+  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1000000)).padStart(6, '0');
+}
+// accepts the code of this 30-second step and the ones next to it (phone clocks drift a little)
+const totpOk = (secret, code, now = Date.now()) => { const c = String(code || '').replace(/\s/g, ''); if (!/^\d{6}$/.test(c)) return false;
+  const st = Math.floor(now / 30000); return [st - 1, st, st + 1].some(x => crypto.timingSafeEqual(Buffer.from(totp(secret, x)), Buffer.from(c))); };
+const newTotpSecret = () => b32enc(crypto.randomBytes(20));
+
 // testers: players an admin added on /dev, signed in with the dev token from the SpaceShip Dev app (they can only see and download builds)
 const TCOOKIE = 'ss_devt';
 async function tester(req) {
@@ -62,4 +86,4 @@ async function tester(req) {
 // the builds are private drafts: testers' downloads go through an admin's GitHub sign-in, saved (encrypted) when an admin opens /dev
 const saveService = s => rpc('dev_service_set', { p_secret: seal({ t: s.t, l: s.l, e: Date.now() + 365 * 864e5 }), p_by: s.l }).catch(() => {});
 async function serviceToken() { try { const x = open(await rpc('dev_service_get')); return x && x.t; } catch (e) { return null; } }
-module.exports = { REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };
+module.exports = { REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, pending, totp, totpOk, newTotpSecret, b32enc, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };
