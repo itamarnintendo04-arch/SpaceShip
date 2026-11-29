@@ -159,6 +159,7 @@
 
   // ---------- navigation ----------
   function show(name, push = true) {
+    if (DEMO && name === 'register') name = 'menu';   // the demo has no sign-in or extra accounts
     if (current && push && current !== name) history.push(current);
     $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
     current = name;
@@ -465,8 +466,11 @@
     updateWheelDot();
     loadGifts(); loadEvents(); loadQuests(); loadTourney();
     if (DEMO) {
-      ['[data-act="endless"]', '[data-go="shop"]', '[data-go="coop"]', '[data-go="friends"]', '[data-go="board"]', '#m-workshop', '#m-wheel', '#m-arena', '#m-gift', '#m-local2', '#m-quests', '#m-tourney', '#t-notif', '#m-offline']
-        .forEach(q => { const e = document.querySelector('#s-menu ' + q); if (e) e.classList.add('hidden'); });
+      // every feature is shown, locked with FULL (a tap opens the full-version window)
+      ['[data-act="endless"]', '[data-go="shop"]', '[data-go="coop"]', '[data-go="friends"]', '[data-go="board"]', '#m-workshop', '#m-wheel', '#m-arena', '#m-gift', '#m-quests', '#m-tourney']
+        .forEach(q => { const e = document.querySelector('#s-menu ' + q); if (!e) return; e.classList.remove('hidden'); e.classList.add('demo-locked');
+          if (!e.querySelector('.full-tag')) e.insertAdjacentHTML('beforeend', `<i class="full-tag">${Art.icon('lock')}FULL</i>`); });
+      ['#m-local2', '#t-notif', '#m-offline'].forEach(q => { const e = document.querySelector('#s-menu ' + q); if (e) e.classList.add('hidden'); });
       let b = $('#m-demo');
       if (!b) { b = document.createElement('a'); b.id = 'm-demo'; b.className = 'demo-banner'; b.target = '_top'; $('#s-menu .menu-grid').after(b); }
       b.href = fullUrl(); b.innerHTML = `<b>🎮 DEMO</b><span>${t('demo_banner')}</span><span class="demo-go">⬇ FULL VERSION</span>`;
@@ -507,6 +511,7 @@
     Net.save(user, user.data, user.data.best).catch(() => {});
   }
   async function switchAccount(id) {
+    if (DEMO) return demoFull('');
     const a = savedAccounts().find(x => x.id === id); if (!a || (user && user.id === id)) return;
     flushSave(); Net.stopPresence(); if (room) leaveRoom(); friends = [];
     user = store.get('ss_user_' + id, null) || { id: a.id, secret: a.secret, handle: a.handle, name: a.name, avatar: a.avatar, data: defData() };
@@ -521,6 +526,7 @@
     afterLogin();
   }
   function addAccount() {
+    if (DEMO) return demoFull('');
     flushSave(); Net.stopPresence(); if (room) leaveRoom(); friends = [];
     user = null; store.set('ss_user', null); gPending = null; closeModal(); history = [];
     show('register', false); $('#r-tabs [data-rt="new"]').click();
@@ -634,6 +640,7 @@
   }
   // signing out removes the account from this device: its saved login key and its local data
   function signOut() {
+    if (DEMO) return demoFull('');
     if (!confirm(t('confirm_signout_del'))) return;
     const id = user.id;
     flushSave(); Net.stopPresence();
@@ -2938,6 +2945,17 @@
     const intent = store.get('ss_g_intent', 'login');
     Net.googleFinish(back).then(() => googleAfter(intent)).catch(e => { store.set('ss_g_intent', null); if (!String(e.message).includes('oauth_cancelled')) toast(errText(e), 3500); });
   }
+  // the demo: a locked feature or anything account-related opens the full-version window instead
+  function demoFull(what) {
+    modal(`<div style="font-size:46px">🔒</div><h2>FULL VERSION</h2>${what ? `<p><b>${esc(what)}</b></p>` : ''}<p class="muted">${t('demo_banner')}</p>
+      <a class="btn gold big" href="${fullUrl()}" target="_top">⬇ FULL VERSION</a><button class="btn ghost" id="df-x">${t('close')}</button>`, m => { m.querySelector('#df-x').onclick = closeModal; });
+  }
+  if (DEMO) document.addEventListener('click', e => {
+    const b = e.target.closest('.demo-locked, #s-add, [data-switch], #s-out, #s-key, #s-email, #s-devices, #l-go, #l-key, #r-google');
+    if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const name = b.querySelector('[data-t]'); demoFull(name ? name.textContent : '');
+  }, true);
   // the demo: no sign-up, an offline player with the 5 demo ships
   if (DEMO && (!user || !user.offline)) {
     user = { id: 'demo-' + Math.random().toString(36).slice(2), handle: 'pilot', name: t('pilot'), avatar: 'rocket', offline: true, data: Object.assign(defData(), { ships: DEMO_SHIPS.slice(), skin: 'falcon' }) };

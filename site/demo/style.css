@@ -590,3 +590,8 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 .demo-lock { opacity: .55; cursor: default; } .demo-lock small { color: #fdba74; font-weight: 900; }
 .demo-end { color: #fdba74; font-weight: 800; }
 .is-demo #m-offline, .is-demo #t-notif, .is-demo #m-reg { display: none !important; }
+.demo-locked { position: relative; opacity: .6; filter: grayscale(.35); }
+.full-tag { position: absolute; top: -7px; inset-inline-end: -5px; display: inline-flex; align-items: center; gap: 2px; padding: 2px 7px; border-radius: 999px; background: #ea580c; color: #fff;
+  font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .5px; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.full-tag svg { width: 11px; height: 11px; }
+.is-demo #s-add, .is-demo [data-switch], .is-demo #s-out, .is-demo #s-key, .is-demo #s-email, .is-demo #s-devices { display: none !important; }

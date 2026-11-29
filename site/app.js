@@ -58,6 +58,12 @@
   }
 
   if (device) { const c = document.querySelector('.dl[data-plat="' + device + '"]'); if (c) { c.classList.add('mine'); c.parentNode.prepend(c); } }
+  // the browser demo, right under the download button of the visitor's own device (every card when the device is unknown)
+  (device ? [document.querySelector('.dl[data-plat="' + device + '"]')] : [...document.querySelectorAll('.dl')]).forEach(c => {
+    if (!c || c.querySelector('.btn.demo')) return;
+    const a = document.createElement('a'); a.className = 'btn demo wide sm'; a.href = '/demo/'; a.dataset.k = 'play_demo'; a.textContent = T('play_demo');
+    const first = c.querySelector('.btn.primary'); first ? first.after(a) : c.appendChild(a);
+  });
   const menu = $('lang-menu'), langBtn = $('lang');
   menu.innerHTML = LANGS.map((l) => `<li><button type="button" data-lang="${l.id}" lang="${l.id}" dir="${l.rtl ? 'rtl' : 'ltr'}">${l.name}</button></li>`).join('');
   const openMenu = (on) => { menu.hidden = !on; langBtn.setAttribute('aria-expanded', String(on)); };
