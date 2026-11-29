@@ -1,5 +1,5 @@
 // /api/dev/testers: who may sign in on /dev with a dev token (admins only).
-//   GET -> testers and the players to choose from;  POST {handle, on} -> add / remove a tester
+//   GET -> testers and the players to choose from (players of the SpaceShip Dev server);  POST {handle, on} -> add / remove a tester
 const { admin, configured, rpc, readBody } = require('../_dev');
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
@@ -8,7 +8,10 @@ module.exports = async (req, res) => {
   if (req.method !== 'GET' && req.headers['x-ss-dev'] !== '1') return send(403, { error: 'bad_request' });
   const s = await admin(req); if (!s) return send(401, { error: 'sign_in' });
   try {
-    if (req.method === 'GET') return send(200, { testers: await rpc('dev_testers_list') });
+    if (req.method === 'GET') {
+      const [testers, d] = await Promise.all([rpc('dev_testers_list'), rpc('dev_coupons', {}, 'dev')]);
+      return send(200, { testers, players: (d && d.players) || [] });
+    }
     const b = await readBody(req);
     await rpc('dev_tester_set', { p_handle: String(b.handle || ''), p_on: !!b.on, p_by: s.l });
     return send(200, { testers: await rpc('dev_testers_list') });

@@ -13,4 +13,8 @@ edit('package.json', s => {
 });
 // sign-in links come back to the development app, not the regular one
 for (const f of ['www/js/config.js', 'electron/main.js']) edit(f, s => s.split('com.spaceship.game://oauth').join('com.spaceship.game.dev://oauth'));
+// its own server: SpaceShip Dev (Supabase project blbossglibbqqsbucqov) - separate players, every player always has >= 1T coins and diamonds
+const MAIN = 'https://unpzeskbzovolyqsqzna.supabase.co', DEV = 'https://blbossglibbqqsbucqov.supabase.co';
+edit('www/js/config.js', s => s.split(MAIN).join(DEV).split('sb_publishable_iuaATuSyhRd65ZjNdx3Opg_w1KxQdQc').join('sb_publishable_f2U05M-tPoKxgiQPXo26pg_5HZzXDBU'));
+edit('electron/main.js', s => s.split(MAIN).join(DEV));
 console.log('SpaceShip Dev', N);

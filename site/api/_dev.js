@@ -40,8 +40,12 @@ const configured = () => !!(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_C
 // the game's database, for the coupon maker: functions that only work with the /dev key
 const SB_URL = 'https://unpzeskbzovolyqsqzna.supabase.co', SB_KEY = 'sb_publishable_iuaATuSyhRd65ZjNdx3Opg_w1KxQdQc';
 const devKey = () => process.env.SS_DEV_KEY || crypto.createHmac('sha256', process.env.GITHUB_CLIENT_SECRET || '').update('ss-dev-db-key').digest('base64url');
-async function rpc(fn, args) {
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+// SpaceShip Dev has its own server: testers, their tokens and the newest dev build live there (its dev_keys has the same key hash)
+const DEV_URL = 'https://blbossglibbqqsbucqov.supabase.co', DEV_KEY = 'sb_publishable_f2U05M-tPoKxgiQPXo26pg_5HZzXDBU';
+const ON_DEV = ['dev_token_check', 'dev_testers_list', 'dev_tester_set', 'dev_set_latest'];
+async function rpc(fn, args, db) {
+  const dev = db === 'dev' || (db !== 'main' && ON_DEV.includes(fn)), url = dev ? DEV_URL : SB_URL, key = dev ? DEV_KEY : SB_KEY;
+  const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ p_key: devKey() }, args || {})) });
   const d = await r.json().catch(() => null);
   if (!r.ok) { const e = new Error((d && d.message) || 'db_error'); e.status = r.status; throw e; }
