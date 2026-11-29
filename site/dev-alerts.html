@@ -100,7 +100,10 @@
   var device = q.get('d') || store('ss_dev_push_device');
   if (!device) { device = 'web-' + Math.random().toString(36).slice(2, 12); }
   store('ss_dev_push_device', device);
-  if (q.get('t') || q.get('d')) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  // the Home Screen icon (needed for notifications on iPhone) opens in its own storage: its manifest carries the game's links
+  if (q.get('t')) { try { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = '/api/alerts-manifest?app=dev&t=' + encodeURIComponent(q.get('t')) + '&d=' + encodeURIComponent(q.get('d') || '') + '&lang=' + encodeURIComponent(q.get('lang') || ''); } catch (e) {} }
+  var iosSafari = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  if ((q.get('t') || q.get('d')) && !iosSafari) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // iPhone Safari keeps them: "Add to Home Screen" may use the address
   var lastSay = null;
   var say = function (k, cls) { lastSay = [k, cls]; st.textContent = k ? T(k) : ''; st.className = 'st ' + (cls || ''); };
   window.__sayAgain = function () { if (lastSay) say(lastSay[0], lastSay[1]); };

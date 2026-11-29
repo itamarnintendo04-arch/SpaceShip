@@ -96,7 +96,7 @@ declare v text := replace(gen_random_uuid()::text, '-', '') || replace(gen_rando
 begin
   perform public.ss_auth(p_id, p_secret);
   delete from public.push_link_tokens where expires_at < now();
-  insert into public.push_link_tokens(token, profile_id, device, expires_at) values (v, p_id, left(p_device, 64), now() + interval '30 minutes');
+  insert into public.push_link_tokens(token, profile_id, device, expires_at) values (v, p_id, left(p_device, 64), now() + interval '24 hours');
   return v;
 end $$;
 create or replace function public.push_token_state(p_token text, p_endpoint text default null) returns jsonb
