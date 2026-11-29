@@ -664,7 +664,7 @@
         if ((tt === 'boss' && this.livesLost === 0) || (tt === 'nohit' && this.hits === 0) || (tt === 'fast' && this.t <= w.trig.n)) this.discover(w.id, W / 2, this.H * 0.35);
       }
       const bonus = win && (this.mode === 'level' || this.arena) ? 20 + Math.min(this.level, 150) * 10 : Math.floor(this.score / 200);
-      this.result = { win, stars, coins: this.coins + bonus, bonus, collected: this.coins, score: this.score, level: this.o.level || 1, world: this.galN, mode: this.mode, secret: this.secret, found: this.found.slice() };
+      this.result = { win, stars, coins: this.coins + bonus, bonus, collected: this.coins, score: this.score, level: this.o.level || 1, world: this.galN, mode: this.mode, secret: this.secret, found: this.found.slice(), kills: this.kills, hits: this.hits, boss: !!(this.cfg && this.cfg.boss) };
       if (win) { Sfx.win(); this.float(W / 2, this.H * 0.45, t('f_level_done'), '#4ade80', 2); }
       if (this.coop) { this.sendState(); this.coop.room.send('end', this.result); }
     }

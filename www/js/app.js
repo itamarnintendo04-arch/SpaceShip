@@ -110,6 +110,7 @@
     if (m.includes('not_for_sale')) return t('e_not_for_sale');
     if (m.includes('custom_limit')) return t('ws_limit');
     if (m.includes('wheel_used')) return t('wheel_tomorrow');
+    if (m.includes('quest_claimed')) return t('q_claimed');
     if (m.includes('all_owned')) return t('rare_all');
     if (m.includes('bad_amount')) return t('e_bad_amount');
     if (m.includes('coupon_not_found')) return t('e_coupon_not_found');
@@ -451,7 +452,7 @@
     $('#m-me').innerHTML = `<div class="avatar">${Art.avatar(user.avatar)}</div><div><b>${esc(user.name)}</b><small>@${esc(user.handle)}</small></div>`;
     $('#m-coins').innerHTML = walletHtml(user.data);
     updateWheelDot();
-    loadGifts(); loadEvents();
+    loadGifts(); loadEvents(); loadQuests();
     checkWorldShips();
     $('#t-orient').innerHTML = settings.orientation === 'landscape' ? Art.icon('rotateL') + t('mode_land') : Art.icon('rotate') + t('mode_port');
     $('#t-lang').innerHTML = langLabel();
@@ -1922,6 +1923,7 @@
     const newWorlds = (r.found || []).filter(id => !D.worlds.includes(id));
     D.worlds.push(...newWorlds);
     save();
+    reportQuests(r, coop);
     // in a room the next level is chosen for the host right away (levels are played in order)
     const roomNext = coop && room && room.role === 'host' && r.win && r.mode === 'level' ? nextPick(room.pick) : null;
     if (roomNext && (roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
@@ -2767,6 +2769,75 @@
     });
   }
   $('#m-arena').addEventListener('click', () => { Sfx.init(); arenaBox(); });
+
+  // ---------- Daily quests (still in testing: only SpaceShip Dev) ----------
+  // 3 quests a day from the server; every round reports what happened (kills, coins, wins...), the server keeps the progress
+  // and pays the rewards. Finishing all 3 opens the daily chest (diamonds that grow with the streak).
+  var QUESTS_ON = !!window.SS_DEV;
+  var quests = null, questsAt = 0;   // var: the menu may draw before this line runs
+  function questReady(Q) { return !!Q && (Q.quests.some(q => q.progress >= q.goal && !q.claimed) || (!Q.chest && Q.quests.every(q => q.claimed))); }
+  function updateQuestDot() { const d = $('#m-quests-dot'); if (d) d.classList.toggle('hidden', !questReady(quests)); }
+  async function loadQuests(force) {
+    const b = $('#m-quests'); if (b) b.classList.toggle('hidden', !QUESTS_ON || !user || user.offline);
+    if (!QUESTS_ON || !user || user.offline || (!force && Date.now() - questsAt < 60000)) return updateQuestDot();
+    try { quests = await Net.questsToday(user); questsAt = Date.now(); } catch (e) { console.warn('quests', e); }
+    updateQuestDot();
+  }
+  const questText = q => t('q_' + q.kind, { n: Number(q.goal).toLocaleString() });
+  const questReward = q => (q.coins ? coinHtml(q.coins) : '') + (q.gems ? gemHtml(q.gems) : '');
+  function questsBox() {
+    if (!user || user.offline) return toast(t('coupon_offline'));
+    const draw = Q => {
+      if (!Q) return `<p class="muted">${t('loading')}</p>`;
+      const all = Q.quests.every(q => q.claimed), h = Math.floor(Q.resets_in / 3600), mm = Math.floor(Q.resets_in % 3600 / 60);
+      return `<div class="q-list">${Q.quests.map(q => {
+          const done = q.progress >= q.goal, pct = Math.round(100 * Math.min(1, q.progress / q.goal));
+          return `<div class="q-row ${done ? 'done' : ''} ${q.claimed ? 'claimed' : ''}"><div class="q-top"><b>${esc(questText(q))}</b><span class="q-rw">${questReward(q)}</span></div>
+            <div class="q-bar"><i style="width:${pct}%"></i></div>
+            <div class="q-top"><span class="q-n" dir="ltr">${Number(q.progress).toLocaleString()} / ${Number(q.goal).toLocaleString()}</span>
+            ${q.claimed ? `<span class="q-n">✅ ${t('q_claimed')}</span>` : done ? `<button class="btn small primary" data-qclaim="${esc(q.id)}">${t('claim')}</button>` : ''}</div></div>`;
+        }).join('')}</div>
+        <div class="q-chest"><div class="big">🎁</div><b>${t('q_chest')}</b><div class="q-n">${t('q_chest_sub')} · ${gemHtml(Q.chest_gems)}</div>
+          ${Q.streak ? `<div class="q-n">🔥 ${t('q_streak', { n: Q.streak })}</div>` : ''}
+          ${Q.chest ? `<div class="q-n">✅ ${t('q_claimed')}</div>` : `<button class="btn ${all ? 'gold' : ''} small" id="q-chest" ${all ? '' : 'disabled'}>${t('q_open_chest')}</button>`}</div>
+        <div class="q-reset">⏳ ${t('q_reset', { h, m: mm })}</div>`;
+    };
+    modal(`<h2>🎯 ${t('quests')}</h2><p class="muted small">${t('q_sub')}</p><div id="q-body">${draw(quests)}</div><button class="btn ghost" id="q-x">${t('close')}</button>`, m => {
+      m.querySelector('#q-x').onclick = closeModal;
+      const body = m.querySelector('#q-body'), redraw = () => { body.innerHTML = draw(quests); updateQuestDot(); };
+      // the reward was added on the server: take its numbers
+      const paid = async (fn, btn) => {
+        btn.disabled = true;
+        try {
+          const D = user.data; await Net.save(user, D, D.best).catch(() => {});
+          const r = await fn(); quests = r; questsAt = Date.now();
+          if (r.coins != null) D.coins = Number(r.coins); if (r.gems != null) D.gems = Number(r.gems);
+          Sfx.init(); Sfx.coin(); setTimeout(() => Sfx.power && Sfx.power(), 150); save();
+          toast(t('q_got', { x: (r.got_coins ? '+' + Number(r.got_coins).toLocaleString() + ' 🪙 ' : '') + (r.got_gems ? '+' + r.got_gems + ' 💎' : '') }));
+          document.querySelectorAll('[data-coins]').forEach(e => { e.innerHTML = walletHtml(D); });
+          if ($('#m-coins')) $('#m-coins').innerHTML = walletHtml(D);
+          redraw();
+        } catch (e) { btn.disabled = false; toast(errText(e)); }
+      };
+      body.addEventListener('click', ev => {
+        const c = ev.target.closest('[data-qclaim]'); if (c) return paid(() => Net.questClaim(user, c.dataset.qclaim), c);
+        if (ev.target.id === 'q-chest') paid(() => Net.questChest(user), ev.target);
+      });
+      if (!quests || Date.now() - questsAt > 60000) loadQuests(true).then(redraw);
+    });
+  }
+  $('#m-quests').addEventListener('click', () => { Sfx.init(); questsBox(); });
+  // after a round: report it; a quest that just finished gets a message
+  async function reportQuests(r, coop) {
+    if (!QUESTS_ON || !user || user.offline || !r) return;
+    const won = !!r.win && r.mode !== 'endless';
+    try {
+      const res = await Net.questProgress(user, { kills: r.kills || 0, coins: r.coins || 0, win: won, stars3: won && r.stars === 3, boss: won && !!r.boss,
+        nohit: won && r.hits === 0, coop: won && !!coop, endless: r.mode === 'endless' ? r.score || 0 : 0 });
+      quests = res; questsAt = Date.now(); updateQuestDot();
+      (res.new_done || []).forEach((id, i) => { const q = res.quests.find(x => x.id === id); if (q) setTimeout(() => { Sfx.power && Sfx.power(); toast('🎯 ' + t('q_done', { x: questText(q) }), 3500); }, 1200 + i * 1800); });
+    } catch (e) { console.warn('quest progress', e); }
+  }
 
   // ---------- boot ----------
   async function afterLogin() {

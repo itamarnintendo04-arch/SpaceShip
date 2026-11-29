@@ -525,6 +525,21 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 .ws-size-row .icon-btn { width: 36px; height: 36px; flex: none; display: grid; place-items: center; font-size: 20px; font-weight: 900; }
 
 .wheel-btn { position: relative; }
+.quest-btn { position: relative; }
+.q-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; text-align: start; }
+.q-row { padding: 12px 14px; border-radius: 16px; background: rgba(5, 2, 26, .55); border: 1px solid var(--line2, #3b2f8f); }
+.q-row.done { border-color: #4ade80; }
+.q-row.claimed { opacity: .55; }
+.q-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.q-top b { font-size: 15px; }
+.q-rw { display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.q-bar { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .1); margin: 8px 0 4px; overflow: hidden; }
+.q-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #22d3ee, #a855f7); }
+.q-row.done .q-bar i { background: linear-gradient(90deg, #4ade80, #22c55e); }
+.q-n { font-size: 12px; color: var(--muted, #b4b8e8); }
+.q-chest { padding: 14px; border-radius: 18px; background: linear-gradient(135deg, rgba(253, 224, 71, .15), rgba(234, 88, 12, .15)); border: 1px solid rgba(253, 224, 71, .5); text-align: center; }
+.q-chest .big { font-size: 40px; }
+.q-reset { font-size: 12px; color: var(--muted, #b4b8e8); margin-top: 8px; }
 .menu-grid .gift-btn { grid-column: span 1; }
 /* the menu: centred when it fits, scrolls from the top when it doesn't (plain centring cut the ship off at the top) */
 .menu-body { justify-content: flex-start; }
