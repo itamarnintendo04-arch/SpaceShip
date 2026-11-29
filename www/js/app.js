@@ -788,8 +788,10 @@
   const GALS = GALAXIES.length;
   const lvKey = (g, n) => g > 1 ? g + ':' + n : n;
   const starsOf = (D, g, n) => D.levels[lvKey(g, n)] || 0;
-  const galOpen = (D, g) => g === 1 || starsOf(D, g - 1, LEVELS) > 0;
-  const unlockedLevel = (D, n, g = 1) => galOpen(D, g) && (n === 1 || starsOf(D, g, n - 1) > 0);
+  // SpaceShip Dev: everything is open (all worlds, all levels, all secret worlds)
+  const DEV_OPEN = !!window.SS_DEV;
+  const galOpen = (D, g) => DEV_OPEN || g === 1 || starsOf(D, g - 1, LEVELS) > 0;
+  const unlockedLevel = (D, n, g = 1) => DEV_OPEN || (galOpen(D, g) && (n === 1 || starsOf(D, g, n - 1) > 0));
   const topLevel = (D, g = 1) => { let n = 1; while (n < LEVELS && unlockedLevel(D, n + 1, g)) n++; return n; };
   const topGal = D => { let g = 1; while (g < GALS && galOpen(D, g + 1)) g++; return g; };
   const galDone = (D, g) => { let c = 0; for (let n = 1; n <= LEVELS; n++) if (starsOf(D, g, n)) c++; return c; };
@@ -819,13 +821,13 @@
     html += `<div class="sw-head">${Art.icon('secret')} ${t('secret_worlds')} <small>${D.worlds.length}/${WORLDS.length}</small></div>`;
     WORLDS.forEach((w, i) => {
       const wn = i + 1;
-      if (!D.worlds.includes(w.id)) {
+      if (!DEV_OPEN && !D.worlds.includes(w.id)) {
         html += `<div class="world locked-w"><div class="w-title">${Art.icon('lock')} ${t('secret_world_q')} <small class="muted">#${wn}</small></div></div>`;   // no hints: find them yourself
         return;
       }
       html += `<div class="world" style="--h:${w.hue}"><div class="w-title">${Art.icon('secret')} ${t(w.id + '_name')}</div><div class="w-levels">` +
         [1, 2, 3].map(k => {
-          const key = wn + '-' + k, st = D.slevels[key] || 0, open = k === 1 || D.slevels[wn + '-' + (k - 1)] > 0;
+          const key = wn + '-' + k, st = D.slevels[key] || 0, open = DEV_OPEN || k === 1 || D.slevels[wn + '-' + (k - 1)] > 0;
           const chosen = sel && sel.secret && sel.secret.w === wn && sel.secret.k === k;
           return `<button data-bl="${bossLabel()}" class="lv sl ${open ? '' : 'locked'} ${k === 3 ? 'boss' : ''} ${chosen ? 'chosen' : ''}" data-sw="${wn}" data-sk="${k}" ${open ? '' : 'disabled'}>
             ${open ? `<b>${wn}-${k}</b><div class="stars">${[1, 2, 3].map(j => Art.icon(j <= st ? 'star' : 'starOff')).join('')}</div>
