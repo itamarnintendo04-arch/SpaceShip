@@ -63,6 +63,7 @@
   <button class="btn primary" id="go" data-k="np_save" hidden>Save</button>
   <p class="sub small" id="each" data-k="np_each" hidden>Every device turns its own notifications on.</p>
   <div class="st" id="st"></div>
+  <p class="err" id="dbg" dir="ltr" hidden style="font-size:12px;opacity:.85;word-break:break-word"></p>
   <a class="btn ghost" id="back" href="/open?app=dev" data-k="np_back" hidden>Back to the game</a>
 </div></main>
 <script src="/i18n.js"></script>
@@ -157,6 +158,17 @@
   }
   check();
   var b64 = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+  // wait until the service worker is running (navigator.serviceWorker.ready can wait forever on iPhone)
+  function swActive(reg) {
+    return new Promise(function (ok, no) {
+      if (reg.active) return ok(reg);
+      var w = reg.waiting || reg.installing;
+      var tm = setTimeout(function () { reg.active ? ok(reg) : no(new Error('service worker did not start')); }, 15000);
+      if (w) w.addEventListener('statechange', function () { if (w.state === 'activated') { clearTimeout(tm); ok(reg); } });
+      else navigator.serviceWorker.ready.then(function () { clearTimeout(tm); ok(reg); }, no);
+    });
+  }
+  var step = '';
   go.onclick = async function () {
     if (!accts.length) return needApp();
     var add = accts.filter(function (a) { return a.want && !a.on; }), drop = accts.filter(function (a) { return !a.want && a.on; });
@@ -165,10 +177,11 @@
     try {
       var sub = null;
       if (add.length) {
-        var perm = await Notification.requestPermission();
+        step = 'permission'; var perm = await Notification.requestPermission();
         if (perm !== 'granted') { go.disabled = false; return say('np_denied', 'err'); }
-        var reg = await navigator.serviceWorker.register('/sw.js', { scope: '/dev-alerts' }); await navigator.serviceWorker.ready;
-        var key = (await (await fetch('/api/push-dev/key')).json()).key;
+        step = 'sw'; var reg = await navigator.serviceWorker.register('/sw.js', { scope: '/dev-alerts' }); await swActive(reg);
+        step = 'key'; var key = (await (await fetch('/api/push-dev/key')).json()).key;
+        step = 'subscribe';
         sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
         endpoint = sub.endpoint;
       }
@@ -181,7 +194,7 @@
       for (var j = 0; j < drop.length; j++) { await rpc('push_unsubscribe', { p_token: drop[j].tok, p_endpoint: endpoint }); drop[j].on = false; }
       render();
       say(accts.some(function (a) { return a.on; }) ? 'np_saved' : 'np_all_off', 'ok');
-    } catch (e) { console.warn(e); go.disabled = false; say('np_failed', 'err'); }
+    } catch (e) { console.warn(e); go.disabled = false; say('np_failed', 'err'); var dbg = document.getElementById('dbg'); if (dbg) { dbg.hidden = false; dbg.textContent = step + ': ' + ((e && (e.name + ' ' + e.message)) || e); } }
   };
 </script>
 </body>

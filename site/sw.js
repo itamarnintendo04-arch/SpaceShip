@@ -1,11 +1,13 @@
 // SpaceShip website service worker: shows the notifications the site sends (Web Push)
 // and opens the game when one is tapped.
+// SpaceShip Dev's notifications (registered for /dev-alerts) show the dev logo
+const ICON = self.registration.scope.includes('/dev-alerts') ? '/img/dev-alerts-192.png' : '/img/alerts-192.png';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (er) { d = { title: 'SpaceShip', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'SpaceShip', {
-    body: d.body || '', icon: '/img/alerts-192.png', badge: '/img/alerts-192.png', tag: d.tag || undefined, renotify: !!d.tag,
+    body: d.body || '', icon: ICON, badge: ICON, tag: d.tag || undefined, renotify: !!d.tag,
     data: { url: d.url || '/open' }, vibrate: [80, 40, 80],
   }));
 });
