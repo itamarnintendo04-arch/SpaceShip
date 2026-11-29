@@ -526,6 +526,19 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 
 .wheel-btn { position: relative; }
 .quest-btn { position: relative; }
+.tourney-btn { position: relative; }
+.t-head { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.t-head span { padding: 5px 12px; border-radius: 999px; background: rgba(5, 2, 26, .55); font-size: 13px; font-weight: 800; }
+.t-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 42vh; overflow: auto; text-align: start; }
+.t-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(5, 2, 26, .55); }
+.t-row.me { border: 1px solid #22d3ee; background: rgba(34, 211, 238, .1); }
+.t-row .pl { width: 30px; text-align: center; font-weight: 900; font-size: 16px; }
+.t-row .avatar { width: 34px; height: 34px; }
+.t-row .nm { flex: 1; min-width: 0; } .t-row .nm b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .t-row .nm small { color: var(--muted, #b4b8e8); }
+.t-row .sc { font-weight: 900; color: var(--gold, #fde047); }
+.t-prizes { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; font-size: 13px; text-align: start; padding: 10px 14px; border-radius: 16px; background: rgba(5, 2, 26, .45); }
+.t-prizes b { font-size: 15px; }
+.t-last { padding: 14px; border-radius: 18px; background: linear-gradient(135deg, rgba(253, 224, 71, .18), rgba(234, 88, 12, .18)); border: 1px solid rgba(253, 224, 71, .55); margin-bottom: 10px; }
 .q-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; text-align: start; }
 .q-row { padding: 12px 14px; border-radius: 16px; background: rgba(5, 2, 26, .55); border: 1px solid var(--line2, #3b2f8f); }
 .q-row.done { border-color: #4ade80; }

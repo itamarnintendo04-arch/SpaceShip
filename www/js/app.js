@@ -30,6 +30,8 @@
     { id: 'power', icon: 'timer', base: 0, costs: [300, 800, 1600] },
     { id: 'luck', icon: 'clover', base: 0, costs: [500, 1200, 2500, 5000] },
     { id: 'sides', icon: 'wings', base: 0, costs: [2000, 4000, 8000, 12000], gems: [10, 20, 35, 50] },   // each level: one more pair of side shots   // side shots (ships don't have them without it)
+    // the companion: a helper bot that flies with you and shoots (in testing: SpaceShip Dev only until it goes to everyone)
+    { id: 'buddy', icon: 'drone', base: 0, costs: [1500, 3500, 7000, 12000, 20000], hidden: !window.SS_DEV || undefined, devOnly: true, noSecret: true },
   ];
 
   // ---------- state ----------
@@ -110,7 +112,7 @@
     if (m.includes('not_for_sale')) return t('e_not_for_sale');
     if (m.includes('custom_limit')) return t('ws_limit');
     if (m.includes('wheel_used')) return t('wheel_tomorrow');
-    if (m.includes('quest_claimed')) return t('q_claimed');
+    if (m.includes('quest_claimed') || m.includes('tourney_claimed')) return t('q_claimed');
     if (m.includes('all_owned')) return t('rare_all');
     if (m.includes('bad_amount')) return t('e_bad_amount');
     if (m.includes('coupon_not_found')) return t('e_coupon_not_found');
@@ -452,7 +454,7 @@
     $('#m-me').innerHTML = `<div class="avatar">${Art.avatar(user.avatar)}</div><div><b>${esc(user.name)}</b><small>@${esc(user.handle)}</small></div>`;
     $('#m-coins').innerHTML = walletHtml(user.data);
     updateWheelDot();
-    loadGifts(); loadEvents(); loadQuests();
+    loadGifts(); loadEvents(); loadQuests(); loadTourney();
     checkWorldShips();
     $('#t-orient').innerHTML = settings.orientation === 'landscape' ? Art.icon('rotateL') + t('mode_land') : Art.icon('rotate') + t('mode_port');
     $('#t-lang').innerHTML = langLabel();
@@ -888,7 +890,7 @@
     Art.SHIPS.sort((a, b) => (order[a.id] ?? 1e6) - (order[b.id] ?? 1e6));
     (cat.items || []).forEach(r => {
       const g = r.gems && r.gems.length ? r.gems.map(Number) : null;
-      if (r.kind === 'upgrade') { const u = UPGRADES.find(x => x.id === r.id); if (u) Object.assign(u, { costs: r.costs.map(Number), gems: g || undefined, hidden: !r.active || undefined }); }
+      if (r.kind === 'upgrade') { const u = UPGRADES.find(x => x.id === r.id); if (u) Object.assign(u, { costs: r.costs.map(Number), gems: g || undefined, hidden: (!r.active || (u.devOnly && !window.SS_DEV)) || undefined }); }
       else if (r.kind === 'power') { const it = GEM_ITEMS.find(x => x.id === r.id); if (it) Object.assign(it, { gems: g ? g[0] : 0, hidden: !r.active || undefined }); }
       else if (r.kind === 'avatar') { const a = Art.AVATARS.find(x => x.id === r.id); if (a) Object.assign(a, { price: g ? 0 : +r.costs[0] || 0, gems: g ? g[0] : undefined, hidden: !r.active || undefined }); }
     });
@@ -917,7 +919,7 @@
   function shopProgress(D) {
     const parts = [
       ...Art.SHIPS.filter(s => !s.secret && !s.hidden && (s.price > 0 || s.gems)).map(s => D.ships.includes(s.id)),
-      ...UPGRADES.filter(u => !u.hidden).map(u => ((D.up[u.id] || u.base) - u.base) >= u.costs.length),
+      ...UPGRADES.filter(u => !u.hidden && !u.noSecret).map(u => ((D.up[u.id] || u.base) - u.base) >= u.costs.length),
       ...Art.AVATARS.filter(a => !a.hidden && (a.price > 0 || a.gems)).map(a => (D.avatars || []).includes(a.id)),
       ...GEM_ITEMS.filter(it => !it.hidden).map(it => (D.items || []).includes(it.id)),
     ];
@@ -1562,7 +1564,7 @@
     const D = user.data, has = id => (D.items || []).includes(id);
     return { weapon: D.up.weapon, shield: D.up.shield + (has('shield2') ? 2 : 0), magnet: D.up.magnet + (has('supermag') ? 5 : 0),
       life: D.up.life + (has('goldheart') ? 1 : 0), plasma: has('plasma'),
-      rate: D.up.rate || 0, power: D.up.power || 0, luck: D.up.luck || 0, revive: has('revive'), drone: has('drone'),
+      rate: D.up.rate || 0, power: D.up.power || 0, luck: D.up.luck || 0, revive: has('revive'), drone: has('drone'), buddy: D.up.buddy || 0,
       sides: D.up.sides || 0, dbl: !!(D.levels && D.levels[5]), stars: ((D.stars || {})[D.skin]) || 0 };   // dbl: two shots ahead once the first boss (level 5) is beaten
   };
   const meInfo = () => ({ id: user.id, handle: user.handle, name: user.name, avatar: user.avatar, skin: user.data.skin, stats: myStats() });
@@ -1923,7 +1925,7 @@
     const newWorlds = (r.found || []).filter(id => !D.worlds.includes(id));
     D.worlds.push(...newWorlds);
     save();
-    reportQuests(r, coop);
+    reportQuests(r, coop); if (!coop) reportTourney(r);
     // in a room the next level is chosen for the host right away (levels are played in order)
     const roomNext = coop && room && room.role === 'host' && r.win && r.mode === 'level' ? nextPick(room.pick) : null;
     if (roomNext && (roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
@@ -2827,6 +2829,65 @@
     });
   }
   $('#m-quests').addEventListener('click', () => { Sfx.init(); questsBox(); });
+
+  // ---------- Weekly tournament (still in testing: only SpaceShip Dev) ----------
+  // The best Endless score of the week (Monday-Sunday UTC) wins; every Endless game counts. Last week's prize is collected here.
+  var TOURNEY_ON = !!window.SS_DEV;
+  var tourney = null, tourneyAt = 0;   // var: the menu may draw before this line runs
+  function updateTourneyDot() { const d = $('#m-tourney-dot'); if (d) d.classList.toggle('hidden', !(tourney && tourney.last)); }
+  async function loadTourney(force) {
+    const b = $('#m-tourney'); if (b) b.classList.toggle('hidden', !TOURNEY_ON || !user || user.offline);
+    if (!TOURNEY_ON || !user || user.offline || (!force && Date.now() - tourneyAt < 60000)) return updateTourneyDot();
+    try { tourney = await Net.tourneyBoard(user); tourneyAt = Date.now(); } catch (e) { console.warn('tourney', e); }
+    updateTourneyDot();
+  }
+  const medal = n => n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : '#' + n;
+  function tourneyBox() {
+    if (!user || user.offline) return toast(t('coupon_offline'));
+    const draw = T => {
+      if (!T) return `<p class="muted">${t('loading')}</p>`;
+      const d = Math.floor(T.ends_in / 86400), h = Math.floor(T.ends_in % 86400 / 3600), pz = T.prizes || [];
+      const last = T.last ? `<div class="t-last"><b>${t('tour_last', { p: medal(T.last.place), s: Number(T.last.best).toLocaleString() })}</b>
+          <div class="q-n">${costHtml(T.last.coins, T.last.gems)}</div><button class="btn gold small" id="t-claim">🎁 ${t('tour_claim')}</button></div>` : '';
+      const rows = T.top.length ? T.top.map(r => `<div class="t-row ${r.id === user.id ? 'me' : ''}"><div class="pl">${medal(r.place)}</div><div class="avatar">${Art.avatar(r.avatar)}</div>
+          <div class="nm"><b>${esc(r.name)}</b><small dir="ltr">@${esc(r.handle)}</small></div><div class="sc">${Number(r.best).toLocaleString()}</div></div>`).join('')
+        : `<p class="muted center">${t('tour_none')}</p>`;
+      const me = T.me && !T.top.some(r => r.id === user.id) ? `<div class="t-row me"><div class="pl">#${T.me.place}</div><div class="avatar">${Art.avatar(user.avatar)}</div>
+          <div class="nm"><b>${esc(user.name)}</b><small>${t('tour_you')}</small></div><div class="sc">${Number(T.me.best).toLocaleString()}</div></div>` : '';
+      return `${last}<div class="t-head"><span>⏳ ${t('tour_ends', { d, h })}</span><span>👥 ${t('tour_players', { n: T.players })}</span></div>
+        <div class="t-list">${rows}${me}</div>
+        <div class="t-prizes"><b>🥇</b><span>${costHtml(pz[0].coins, pz[0].gems)}</span><b>🥈</b><span>${costHtml(pz[1].coins, pz[1].gems)}</span><b>🥉</b><span>${costHtml(pz[2].coins, pz[2].gems)}</span>
+          <b>4-10</b><span>${costHtml(pz[3].coins, pz[3].gems)}</span><b>✋</b><span>${t('tour_everyone')} · ${costHtml(pz[4].coins, pz[4].gems)}</span></div>`;
+    };
+    modal(`<h2>🏆 ${t('tourney')}</h2><p class="muted small">${t('tour_sub')}</p><div id="t-body">${draw(tourney)}</div>
+      <button class="btn primary big" id="t-play">${Art.icon('infinity')} ${t('tour_play')}</button><button class="btn ghost" id="t-x">${t('close')}</button>`, m => {
+      m.querySelector('#t-x').onclick = closeModal;
+      m.querySelector('#t-play').onclick = () => { closeModal(); startGame({ mode: 'endless' }); };
+      const body = m.querySelector('#t-body'), redraw = () => { body.innerHTML = draw(tourney); updateTourneyDot(); };
+      body.addEventListener('click', async ev => {
+        if (ev.target.id !== 't-claim') return;
+        const btn = ev.target; btn.disabled = true;
+        try {
+          const D = user.data; await Net.save(user, D, D.best).catch(() => {});
+          const r = await Net.tourneyClaim(user);
+          D.coins = Number(r.coins); D.gems = Number(r.gems); save(); Sfx.init(); Sfx.coin(); setTimeout(() => Sfx.power && Sfx.power(), 150);
+          toast(t('q_got', { x: '+' + Number(r.got_coins).toLocaleString() + ' 🪙 +' + r.got_gems + ' 💎' }), 3500);
+          if ($('#m-coins')) $('#m-coins').innerHTML = walletHtml(D);
+          tourney.last = null; redraw();
+        } catch (e) { btn.disabled = false; toast(errText(e)); }
+      });
+      if (!tourney || Date.now() - tourneyAt > 30000) loadTourney(true).then(redraw);
+    });
+  }
+  $('#m-tourney').addEventListener('click', () => { Sfx.init(); tourneyBox(); });
+  // every Endless game counts for this week's tournament
+  async function reportTourney(r) {
+    if (!TOURNEY_ON || !user || user.offline || !r || r.mode !== 'endless') return;
+    try {
+      const res = await Net.tourneySubmit(user, r.score); tourneyAt = 0;
+      if (res && res.new_best) setTimeout(() => toast('🏆 ' + t('tour_new_best', { p: medal(res.place) }), 3500), 900);
+    } catch (e) { console.warn('tourney submit', e); }
+  }
   // after a round: report it; a quest that just finished gets a message
   async function reportQuests(r, coop) {
     if (!QUESTS_ON || !user || user.offline || !r) return;

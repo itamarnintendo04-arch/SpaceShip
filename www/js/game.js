@@ -259,7 +259,7 @@
         id: p.id, name: p.name, handle: p.handle, skin: p.skin || 'falcon', local,
         x: W / 2, y: 0, lives: (this.secret ? 1 : 3) + (st.life || 0), shield: st.shield || 0, plasma: !!st.plasma,
         weapon: st.weapon || 1, magnet: st.magnet || 0, inv: 2, alive: true, fireCd: 0, rapid: 0, triple: 0, tx: W / 2, ty: 0,
-        rate: st.rate || 0, power: st.power || 0, luck: st.luck || 0, revive: !!st.revive && !(this.o && this.o.mini), drone: !!st.drone, dn: 0,
+        rate: st.rate || 0, power: st.power || 0, luck: st.luck || 0, revive: !!st.revive && !(this.o && this.o.mini), drone: !!st.drone, dn: 0, buddy: Math.max(0, Math.min(5, +st.buddy || 0)),
         sides: +st.sides || 0, dbl: !!st.dbl, stars: Math.max(0, Math.min(3, +st.stars || 0)),
       };
     }
@@ -605,8 +605,22 @@
       else if (lvl === 4) { add(-6, 0); add(6, 0); add(-12, -0.18); add(12, 0.18); }
       else if (lvl === 5) { add(0, 0, 2); add(-8, -0.1); add(8, 0.1); add(-14, -0.25); add(14, 0.25); }
       else { add(-5, 0, 2); add(5, 0, 2); add(-10, -0.12); add(10, 0.12); add(-15, -0.28); add(15, 0.28); }
-      // the drone flies next to the ship and shoots with every second shot
-      if (p.drone && (p.dn ^= 1)) this.bullets.push({ x: p.x + 30, y: p.y - 6, vx: 0, vy: -820, dmg: 1.2 * g.dmg, owner, pierce, hits: pierce ? new Set() : null });
+      // the companion (upgrade, levels 1-5; the diamond-shop drone is a level 1 one) flies next to the ship and shoots:
+      // 1: every second shot · 2: every shot · 3: aims at the nearest enemy, stronger · 4: a second one on the other side · 5: super shots
+      const bl = p.buddy || (p.drone ? 1 : 0);
+      if (bl && (bl >= 2 || (p.dn ^= 1))) {
+        const dmg = (bl >= 5 ? 2.5 : bl >= 3 ? 1.6 : 1.2) * g.dmg * sb;
+        for (const sx of bl >= 4 ? [30, -30] : [30]) {
+          const bx = p.x + sx, by = p.y - 6; let vx = 0, vy = -820;
+          if (bl >= 3) {
+            let best = null, bd = 1e12;
+            for (const m of this.meteors) { if (m.y > by || m.dead) continue; const dd = (m.x - bx) ** 2 + (m.y - by) ** 2; if (dd < bd) { bd = dd; best = m; } }
+            if (!best && this.boss) best = this.boss;
+            if (best) { const a = Math.atan2(best.x - bx, by - best.y); vx = Math.sin(a) * 820; vy = -Math.cos(a) * 820; }
+          }
+          this.bullets.push({ x: bx, y: by, vx, vy, dmg, owner, pierce, hits: pierce ? new Set() : null, buddy: bl >= 5 });
+        }
+      }
       if (p.local) Sfx.shoot();
     }
     hurt(p) {
@@ -856,11 +870,13 @@
         Art.drawShip(x, p.skin, 22, t, 1);
         x.restore();
         if (p.stars) Art.drawStars(x, p.x, p.y, 30, p.stars, t);   // ship stars circle the ship
-        if (p.drone && p.alive) { // a small helper drone floating beside the ship
-          const dx = p.x + 30, dy = p.y - 4 + Math.sin(t * 5) * 3;
-          x.fillStyle = '#94a3b8'; x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.arc(dx, dy, 7, 0, 7); x.fill(); x.stroke();
-          x.fillStyle = '#22d3ee'; x.beginPath(); x.arc(dx, dy - 1, 2.6, 0, 7); x.fill();
-          x.strokeStyle = 'rgba(226,232,240,.7)'; x.beginPath(); x.moveTo(dx - 11, dy - 7 + Math.sin(t * 40) * 1.5); x.lineTo(dx + 11, dy - 7 - Math.sin(t * 40) * 1.5); x.stroke();
+        const bl = p.buddy || (p.drone ? 1 : 0);
+        if (bl && p.alive) for (const sx of bl >= 4 ? [30, -30] : [30]) { // the companion floating beside the ship (gold at level 5)
+          const dx = p.x + sx, dy = p.y - 4 + Math.sin(t * 5 + sx) * 3, gold = bl >= 5;
+          if (bl >= 3) { x.fillStyle = gold ? 'rgba(253,224,71,.22)' : 'rgba(34,211,238,.18)'; x.beginPath(); x.arc(dx, dy, 13, 0, 7); x.fill(); }
+          x.fillStyle = gold ? '#facc15' : '#94a3b8'; x.strokeStyle = gold ? '#fef9c3' : '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.arc(dx, dy, 7, 0, 7); x.fill(); x.stroke();
+          x.fillStyle = gold ? '#f97316' : '#22d3ee'; x.beginPath(); x.arc(dx, dy - 1, 2.6, 0, 7); x.fill();
+          x.strokeStyle = gold ? 'rgba(254,249,195,.8)' : 'rgba(226,232,240,.7)'; x.beginPath(); x.moveTo(dx - 11, dy - 7 + Math.sin(t * 40) * 1.5); x.lineTo(dx + 11, dy - 7 - Math.sin(t * 40) * 1.5); x.stroke();
         }
         if (p.shield > 0 || p.inv > 1) {
           x.strokeStyle = `rgba(56,189,248,${0.5 + 0.3 * Math.sin(t * 6)})`; x.lineWidth = 2.5;
