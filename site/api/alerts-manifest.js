@@ -10,8 +10,9 @@ module.exports = (req, res) => {
   const t = clean(q.get('t'), /[^A-Za-z0-9_\-,]/g, 600), d = clean(q.get('d'), /[^A-Za-z0-9_\-]/g, 80), lang = clean(q.get('lang'), /[^a-z]/g, 5);
   const m = JSON.parse(JSON.stringify(dev ? DEV : MAIN));
   const page = dev ? '/dev-alerts' : '/notify';
-  const params = new URLSearchParams(); if (t) params.set('t', t); if (d) params.set('d', d); if (lang) params.set('lang', lang); params.set('home', '1');
-  m.id = page; m.start_url = page + '?' + params.toString(); m.scope = dev ? '/dev-alerts' : '/';
+  // the special link: the accounts' links are in the address itself (/n/<links> or /dev-alerts/<links>), they don't run out
+  const params = new URLSearchParams(); if (d) params.set('d', d); if (lang) params.set('lang', lang); params.set('home', '1');
+  m.id = page; m.start_url = (t ? (dev ? '/dev-alerts/' : '/n/') + t : page) + '?' + params.toString(); m.scope = dev ? '/dev-alerts' : '/';
   res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(m));
 };

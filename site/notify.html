@@ -61,12 +61,23 @@
   <p class="sub small" id="each" data-k="np_each" hidden>Every device turns its own notifications on.</p>
   <div class="st" id="st"></div>
   <p class="err" id="dbg" dir="ltr" hidden style="font-size:12px;opacity:.85;word-break:break-word"></p>
+  <button class="btn ghost small" id="copylink" type="button" hidden>🔗 <span data-k="np_copy_link">Copy my special link</span></button>
   <a class="btn ghost" id="back" href="/open" data-k="np_back" hidden>Back to the game</a>
 </div></main>
 <script src="/i18n.js"></script>
 <script>
 
   var L = window.SITE_I18N || {}, LANGS = window.SITE_LANGS || [], lang = 'en', q = new URLSearchParams(location.search);
+  // the special link: /n/<links> (permanent, made by the game for this device). An old ?t= link moves to it.
+  (function () {
+    var pm = /^\/n\/([A-Za-z0-9_,-]{20,})\/?$/.exec(location.pathname);
+    if (pm) { if (!q.get('t')) q.set('t', pm[1]); }
+    else if (q.get('t')) {
+      var nq = new URLSearchParams(); if (q.get('d')) nq.set('d', q.get('d')); if (q.get('lang')) nq.set('lang', q.get('lang'));
+      location.replace('/n/' + q.get('t').replace(/[^A-Za-z0-9_,-]/g, '') + '?' + nq.toString());
+      throw new Error('moving to the special link');
+    }
+  })();
   var notifLang = (q.get('lang') || '').slice(0, 2);   // the game's language: the notifications are written in it
   try { var v = localStorage.getItem('ss_site_lang'); if (v && L[v]) lang = v; } catch (e) {}
   if (!L[notifLang]) notifLang = '';
@@ -101,7 +112,7 @@
   // the Home Screen icon (needed for notifications on iPhone) opens in its own storage: its manifest carries the game's links
   if (q.get('t')) { try { var mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = '/api/alerts-manifest?app=main&t=' + encodeURIComponent(q.get('t')) + '&d=' + encodeURIComponent(q.get('d') || '') + '&lang=' + encodeURIComponent(q.get('lang') || ''); } catch (e) {} }
   var iosSafari = /iPhone|iPad|iPod/.test(navigator.userAgent) && !(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches);
-  if ((q.get('t') || q.get('d')) && !iosSafari) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // iPhone Safari keeps them: "Add to Home Screen" may use the address
+  if (q.get('d') && !iosSafari) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // iPhone Safari keeps them: "Add to Home Screen" may use the address
   var lastSay = null;
   var say = function (k, cls) { lastSay = [k, cls]; st.textContent = k ? T(k) : ''; st.className = 'st ' + (cls || ''); };
   window.__sayAgain = function () { if (lastSay) say(lastSay[0], lastSay[1]); };
@@ -161,6 +172,12 @@
     render();
   }
   check();
+  (function () {
+    var b = document.getElementById('copylink'); if (!tokens.length) return; b.hidden = false;
+    var link = location.origin + '/n/' + tokens.join(',');
+    b.onclick = function () { var done = function () { b.lastChild.textContent = T('np_copied', 'Copied ✓'); setTimeout(function () { b.lastChild.textContent = T('np_copy_link'); }, 2000); };
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(done, function () { prompt('', link); }); };
+  })();
   var b64 = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
   // wait until the service worker is running (navigator.serviceWorker.ready can wait forever on iPhone)
   function swActive(reg) {

@@ -26,6 +26,14 @@
       "destination": "/notify.html"
     },
     {
+      "source": "/n/:t",
+      "destination": "/notify"
+    },
+    {
+      "source": "/dev-alerts/:t",
+      "destination": "/dev-alerts"
+    },
+    {
       "source": "/open",
       "destination": "/open.html"
     },

@@ -270,3 +270,6 @@ npm run vendor
 npm run serve      # http://localhost:8080
 npm run desktop    # Electron
 ```
+
+### Notifications: the special link
+The game opens SpaceShip Alerts with a **special link**: `/n/<links>` (SpaceShip Dev: `/dev-alerts/<links>`), one permanent link per account and device (`push_link_token` returns the same one every time). It is in the address itself, so the iPhone Home Screen icon keeps it and works any time later. Older `?t=` links move to it on their own. The page has a **Copy my special link** button, to open it in Safari directly.

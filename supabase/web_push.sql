@@ -118,3 +118,21 @@ begin
 end $$;
 revoke all on function public.push_token_state(text, text), public.push_unsubscribe(text, text) from public;
 grant execute on function public.push_token_state(text, text), public.push_unsubscribe(text, text) to anon, authenticated;
+
+-- the special link: one permanent link per account and device (it opens SpaceShip Alerts at /n/<link>, also from the
+-- iPhone Home Screen icon, any time later). The game asks for it each time and gets the same link back.
+create or replace function public.push_link_token(p_id uuid, p_secret text, p_device text default null) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v text;
+begin
+  perform public.ss_auth(p_id, p_secret);
+  delete from public.push_link_tokens where expires_at < now();
+  select token into v from public.push_link_tokens
+    where profile_id = p_id and device is not distinct from left(p_device, 64) and expires_at = 'infinity' limit 1;
+  if v is not null then return v; end if;
+  v := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+  insert into public.push_link_tokens(token, profile_id, device, expires_at) values (v, p_id, left(p_device, 64), 'infinity');
+  return v;
+end $$;
+-- links already given keep working
+update public.push_link_tokens set expires_at = 'infinity' where expires_at > now();
