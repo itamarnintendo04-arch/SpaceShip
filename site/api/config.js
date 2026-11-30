@@ -1,5 +1,5 @@
 // Download links for the site.
-// IOS_DOWNLOAD_URL (Vercel env var): the signed iPhone/iPad link — a direct .ipa, an itms-services:// link,
+// IOS_DOWNLOAD_URL (Vercel env var, used when the latest release has no signed app): the signed iPhone/iPad link — a direct .ipa, an itms-services:// link,
 // a TestFlight or App Store link. Optional: IOS_NOTE (short text shown under the iPhone button).
 // The other platforms come from the latest GitHub release of the game.
 const REPO = 'itamarnintendo04-arch/SpaceShip';
@@ -29,7 +29,8 @@ module.exports = async (req, res) => {
         else if (/^SpaceShip-iOS\.plist$/i.test(n)) out.files.iosManifest = f;
       }
       // signed by the build: install straight from Safari
-      if (!out.ios && out.files.iosSigned && out.files.iosManifest)
+      // (it comes before IOS_DOWNLOAD_URL, which stays as the fallback for a release without a signed app)
+      if (out.files.iosSigned && out.files.iosManifest)
         out.ios = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(SITE + '/api/config?manifest=ios');
     }
   } catch (e) { out.error = 'github_unreachable'; }
