@@ -1,0 +1,46 @@
+name: Sign the iPhone app of a release
+
+# Signs the iPhone app of a public release that is already out (no rebuild, same version), and adds
+# SpaceShip-iOS.ipa + SpaceShip-iOS.plist to it, so the website's iPhone button installs it (itms-services://).
+# New releases are signed by build.yml itself. Start it with [sign release-N] in a commit message, or Actions -> Run workflow.
+# Needs the IOS_CERT_ZIP secret (see README).
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Release to sign (e.g. release-94)', required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[sign release-')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Which release
+        id: tag
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          IN: ${{ github.event.inputs.tag }}
+        run: |
+          T="${IN:-$(printf '%s' "$MSG" | grep -oE '\[sign release-[0-9]+\]' | grep -oE 'release-[0-9]+' | head -1)}"
+          echo "tag=$T" >> "$GITHUB_OUTPUT"; echo "version=1.1.${T#release-}" >> "$GITHUB_OUTPUT"
+      - name: The certificate is set
+        env: { IOS_CERT_ZIP: '${{ secrets.IOS_CERT_ZIP }}' }
+        run: '[ -n "$IOS_CERT_ZIP" ] || { echo "::error::Add the IOS_CERT_ZIP secret first (see README)"; exit 1; }'
+      - name: Download the unsigned app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" -p 'SpaceShip-iOS-unsigned.ipa'
+          unzip -q SpaceShip-iOS-unsigned.ipa -d unsigned
+      - name: Sign
+        env:
+          IOS_CERT_ZIP: ${{ secrets.IOS_CERT_ZIP }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+        run: scripts/ios-sign.sh unsigned/Payload/App.app "${{ steps.tag.outputs.version }}" "https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.tag }}/SpaceShip-iOS.ipa"
+      - name: Add to the release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" SpaceShip-iOS.ipa SpaceShip-iOS.plist --clobber
