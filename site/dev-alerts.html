@@ -61,6 +61,10 @@
     <p class="sub" data-k="np_choose">Which accounts get notifications on this device?</p>
     <div id="accts"></div>
   </div>
+  <div id="keybox" class="keybox">
+    <p class="sub small" data-k="np_key_t">Or sign in with your login key file:</p>
+    <label class="btn ghost" style="cursor:pointer">📄 <span data-k="np_key_btn">Open my login key</span> (.sdlk)<input id="keyfile" type="file" hidden></label>
+  </div>
   <div id="ios" hidden><p class="sub" data-k="np_ios">On iPhone, notifications from a website work after you add it to the Home Screen:</p>
     <ol><li data-k="np_ios1">Tap Share in Safari</li><li data-k="np_ios2">Choose “Add to Home Screen”</li><li data-k="np_ios3">Open SpaceShip from the new icon and tap the button again</li></ol></div>
   <button class="btn primary" id="go" data-k="np_save" hidden>Save</button>
@@ -171,11 +175,30 @@
     render();
   }
   check();
+  // sign in with the login key file (.sdlk): the key makes this device's link for the account, like the game does
+  document.getElementById('keyfile').onchange = async function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      var text = await f.text();
+      if (/Format:\s*SLK\//i.test(text)) return say('np_key_other', 'err');   // a key of the other version
+      var m = /SSK1\.([A-Za-z0-9_-]{20,})/.exec(text); if (!m) return say('np_key_bad', 'err');
+      var s = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+      var k = JSON.parse(decodeURIComponent(escape(atob(s))));
+      if (!k || !k.i || !k.s) return say('np_key_bad', 'err');
+      say('np_working');
+      var tok = await rpc('push_link_token', { p_id: k.i, p_secret: k.s, p_device: device }).catch(function () { return null; });
+      if (!tok || typeof tok !== 'string') return say('np_key_other', 'err');   // not an account of this version's server
+      if (tokens.indexOf(tok) < 0) tokens.unshift(tok);
+      store('ss_dev_push_ts', tokens.join(','));
+      say(''); await check();
+      var c = document.getElementById('copylink'); if (c) c.hidden = false;
+    } catch (er) { console.warn(er); say('np_key_bad', 'err'); }
+  };
   (function () {
-    var b = document.getElementById('copylink'); if (!tokens.length) return; b.hidden = false;
-    var link = location.origin + '/dev-alerts/' + tokens.join(',');
+    var b = document.getElementById('copylink'); b.hidden = !tokens.length;
+    var link = function () { return location.origin + '/dev-alerts/' + tokens.join(','); };
     b.onclick = function () { var done = function () { b.lastChild.textContent = T('np_copied', 'Copied ✓'); setTimeout(function () { b.lastChild.textContent = T('np_copy_link'); }, 2000); };
-      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(done, function () { prompt('', link); }); };
+      (navigator.clipboard ? navigator.clipboard.writeText(link()) : Promise.reject()).then(done, function () { prompt('', link()); }); };
   })();
   var b64 = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
   // wait until the service worker is running (navigator.serviceWorker.ready can wait forever on iPhone)

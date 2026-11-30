@@ -273,3 +273,4 @@ npm run desktop    # Electron
 
 ### Notifications: the special link
 The game opens SpaceShip Alerts with a **special link**: `/n/<links>` (SpaceShip Dev: `/dev-alerts/<links>`), one permanent link per account and device (`push_link_token` returns the same one every time). It is in the address itself, so the iPhone Home Screen icon keeps it and works any time later. Older `?t=` links move to it on their own. The page has a **Copy my special link** button, to open it in Safari directly.
+The page also signs in with the **login key file**: SpaceShip Alerts takes a `.slk`, SpaceShip Dev Alerts a `.sdlk` (a key of the other version is refused). The key only makes this device's special link for the account (`push_link_token`); it is not kept by the page.
