@@ -61,15 +61,24 @@
     <p class="sub" data-k="np_choose">Which accounts get notifications on this device?</p>
     <div id="accts"></div>
   </div>
-  <div id="keybox" class="keybox">
-    <p class="sub small" data-k="np_key_t">Or sign in with your login key file:</p>
-    <label class="btn ghost" style="cursor:pointer">📄 <span data-k="np_key_btn">Open my login key</span> (.sdlk)<input id="keyfile" type="file" hidden></label>
-  </div>
   <div id="ios" hidden><p class="sub" data-k="np_ios">On iPhone, notifications from a website work after you add it to the Home Screen:</p>
     <ol><li data-k="np_ios1">Tap Share in Safari</li><li data-k="np_ios2">Choose “Add to Home Screen”</li><li data-k="np_ios3">Open SpaceShip from the new icon and tap the button again</li></ol></div>
   <button class="btn primary" id="go" data-k="np_save" hidden>Save</button>
   <p class="sub small" id="each" data-k="np_each" hidden>Every device turns its own notifications on.</p>
   <div class="st" id="st"></div>
+  <div id="keybox" class="keybox" style="margin-top:14px">
+    <p class="sub small" data-k="np_signin_t">Or sign in:</p>
+    <button class="btn ghost" id="g-go" type="button"><span data-k="np_google">Continue with Google</span></button>
+    <button class="btn ghost" id="e-go" type="button">✉️ <span data-k="np_email">Sign in with email</span></button>
+    <div id="e-box" class="login" hidden style="margin-top:8px">
+      <input id="e-addr" type="email" dir="ltr" autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <button class="btn primary" id="e-send" type="button" data-k="np_email_send">Send me a code</button>
+      <div id="e-code-box" hidden><p class="sub small" data-k="np_email_sent">We sent a 6-digit code to your email.</p>
+        <input id="e-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456">
+        <button class="btn primary" id="e-ok" type="button" data-k="np_email_ok">Sign in</button></div>
+    </div>
+    <label class="btn ghost" style="cursor:pointer">📄 <span data-k="np_key_btn">Open my login key</span> (.sdlk)<input id="keyfile" type="file" hidden></label>
+  </div>
   <p class="err" id="dbg" dir="ltr" hidden style="font-size:12px;opacity:.85;word-break:break-word"></p>
   <button class="btn ghost small" id="copylink" type="button" hidden>🔗 <span data-k="np_copy_link">Copy my special link</span></button>
   <a class="btn ghost" id="back" href="/open?app=dev" data-k="np_back" hidden>Back to the game</a>
@@ -175,6 +184,71 @@
     render();
   }
   check();
+  // an account signed in on this page (Google, email code or key file): make this device's special link for it
+  async function addAccount(id, secret) {
+    var tok = await rpc('push_link_token', { p_id: id, p_secret: secret, p_device: device }).catch(function () { return null; });
+    if (!tok || typeof tok !== 'string') { say('np_key_other', 'err'); return false; }
+    if (tokens.indexOf(tok) < 0) tokens.unshift(tok);
+    store('ss_dev_push_ts', tokens.join(','));
+    say(''); await check();
+    var c = document.getElementById('copylink'); if (c) c.hidden = false;
+    return true;
+  }
+  // sign in with an email code (the account's verified email)
+  var eBox = document.getElementById('e-box'), eAddr = document.getElementById('e-addr'), eCode = document.getElementById('e-code');
+  document.getElementById('e-go').onclick = function () { eBox.hidden = !eBox.hidden; if (!eBox.hidden) eAddr.focus(); };
+  document.getElementById('e-send').onclick = async function () {
+    var em = eAddr.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say('np_email_bad', 'err');
+    this.disabled = true; say('np_working');
+    try {
+      var r = await fetch(SB + '/functions/v1/ss-email', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'login_start_email', email: em, lang: notifLang || lang }) });
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.ok) say('np_email_fail', 'err');
+      else if (!d.found) say('np_email_none', 'err');
+      else { say(''); document.getElementById('e-code-box').hidden = false; eCode.focus(); }
+    } catch (er) { say('np_email_fail', 'err'); }
+    this.disabled = false;
+  };
+  document.getElementById('e-ok').onclick = async function () {
+    var c = eCode.value.replace(/\D/g, ''); if (c.length !== 6) return say('np_email_code_bad', 'err');
+    this.disabled = true; say('np_working');
+    try { var a = await rpc('email_login_confirm_by_email', { p_email: eAddr.value.trim(), p_code: c });
+      if (a && a.id && a.secret && await addAccount(a.id, a.secret)) { eBox.hidden = true; eCode.value = ''; document.getElementById('e-code-box').hidden = true; } }
+    catch (er) { say('np_email_code_bad', 'err'); }
+    this.disabled = false;
+  };
+  // Continue with Google (Supabase Auth of this server, then back to this page)
+  var sbAuth = null;
+  function gClient() {
+    if (sbAuth) return Promise.resolve(sbAuth);
+    return new Promise(function (ok, no) {
+      var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+      sc.onload = function () { sbAuth = window.supabase.createClient(SB, KEY, { auth: { flowType: 'pkce', persistSession: true, storageKey: 'ss-alerts-google-dev', autoRefreshToken: false, detectSessionInUrl: false } }); ok(sbAuth); };
+      sc.onerror = no; document.head.appendChild(sc);
+    });
+  }
+  document.getElementById('g-go').onclick = async function () {
+    this.disabled = true; say('np_working');
+    try {
+      var c = await gClient(), back = location.origin + location.pathname + '?g=1';
+      var res = await c.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });
+      if (res.error || !res.data || !res.data.url) throw res.error || new Error('no url');
+      location.href = res.data.url;
+    } catch (er) { console.warn(er); this.disabled = false; say(/provider is not enabled|unsupported provider/i.test(String(er && er.message)) ? 'np_google_off' : 'np_google_fail', 'err'); }
+  };
+  (async function () {   // back from Google
+    if (q.get('g') !== '1' || (!q.get('code') && !q.get('error'))) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (q.get('error')) return say('np_google_fail', 'err');
+    say('np_working');
+    try {
+      var c = await gClient(); var ex = await c.auth.exchangeCodeForSession(q.get('code')); if (ex.error) throw ex.error;
+      var g = await c.rpc('google_login'); if (g.error) throw g.error;
+      c.auth.signOut({ scope: 'local' }).catch(function () {});
+      if (!g.data || g.data.new || !g.data.id) return say('np_google_none', 'err');
+      await addAccount(g.data.id, g.data.secret);
+    } catch (er) { console.warn(er); say('np_google_fail', 'err'); }
+  })();
   // sign in with the login key file (.sdlk): the key makes this device's link for the account, like the game does
   document.getElementById('keyfile').onchange = async function (e) {
     var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -185,13 +259,7 @@
       var s = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
       var k = JSON.parse(decodeURIComponent(escape(atob(s))));
       if (!k || !k.i || !k.s) return say('np_key_bad', 'err');
-      say('np_working');
-      var tok = await rpc('push_link_token', { p_id: k.i, p_secret: k.s, p_device: device }).catch(function () { return null; });
-      if (!tok || typeof tok !== 'string') return say('np_key_other', 'err');   // not an account of this version's server
-      if (tokens.indexOf(tok) < 0) tokens.unshift(tok);
-      store('ss_dev_push_ts', tokens.join(','));
-      say(''); await check();
-      var c = document.getElementById('copylink'); if (c) c.hidden = false;
+      say('np_working'); await addAccount(k.i, k.s);
     } catch (er) { console.warn(er); say('np_key_bad', 'err'); }
   };
   (function () {
