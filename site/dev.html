@@ -116,8 +116,9 @@
   </div>
   <div id="list" hidden>
     <div class="me"><span id="me"></span><a href="/api/dev/logout" id="out" style="color:var(--muted)"></a></div>
-    <div class="tabs2"><button data-tab="builds" class="on" id="tb-builds"></button><button data-tab="coupons" id="tb-coupons"></button></div>
+    <div class="tabs2"><button data-tab="builds" class="on" id="tb-builds"></button><button data-tab="coupons" id="tb-coupons"></button><button data-tab="ships" id="tb-ships"></button></div>
     <div id="pane-builds"><div id="builds"></div></div>
+    <div id="pane-ships" hidden><div class="card2" id="smaker"></div><h3 id="sall-t" style="margin:22px 0 10px;font-size:18px"></h3><div id="sl"></div></div>
     <div id="pane-coupons" hidden>
       <div class="card2" id="maker"></div>
       <h2 id="all-t" style="margin:22px 0 10px"></h2>
@@ -145,6 +146,11 @@
     stickers: 'סטיקרים (עד 10)', add_st: '+ סטיקר', st_text: 'טקסט', x: 'ימינה/שמאלה', y: 'למעלה/למטה', size: 'גודל', rot: 'סיבוב', del: 'מחיקה',
     offer: 'הצעה מהחנות (לא חובה)', offer_hint: 'אחרי המימוש השחקן רואה הצעה עם כפתור שפותח את החנות ומסמן את הפריט.', o_none: 'בלי הצעה', o_shop: 'החנות', o_up: 'השדרוגים', o_upx: 'שדרוג: {x}', o_ship: 'חללית: {x}', e_bad_offer: 'הצעה לא תקינה',
     sg_t: '🔏 חתימה אוטומטית ל-iPhone', sg_d: 'בוחרים את ה-zip של התעודה (‎.p12, ‎.mobileprovision ו-password.txt). הקובץ לא נשלח לשום מקום: הדף רק הופך אותו לטקסט, ואתם מדביקים אותו כ-Secret ב-GitHub. מאז כל גרסה נחתמת לבד ומקבלת קישור התקנה.', sg_pick: 'בחירת ה-zip', sg_ok: 'נמצא', sg_miss: 'חסר', sg_s1: '1. העתקת השם', sg_s2: '2. העתקת התוכן', sg_s3: '3. פתיחת GitHub ← New secret', sg_steps: 'ב-GitHub: מדביקים את השם ב-Name ואת התוכן ב-Secret, ולוחצים Add secret.', sg_big: 'הקובץ גדול מדי ל-Secret (עד 48KB אחרי ההמרה).', sg_notzip: 'זה לא קובץ zip.',
+    t_ships: '🚀 חלליות', sm_t: 'חללית חדשה בשרת', sm_d: 'החללית נכנסת לרשימת החלליות של השרת, וכל המשחקים מקבלים אותה עם החנות.', sm_server: 'שרת', sm_main: 'הרגיל (כל השחקנים)', sm_dev: 'הפיתוח (SpaceShip Dev)',
+    sm_name_en: 'שם באנגלית', sm_name_he: 'שם בעברית', sm_desc: 'תיאור קצר (לא חובה)', sm_stats: 'ירייה', sm_rate: 'קצב', sm_dmg: 'נזק', sm_side: 'יריות צד', sm_pierce: 'חודרת',
+    sm_where: 'איפה החללית תהיה?', w_shop: 'בחנות', w_shop_d: 'למכירה במטבעות או ביהלומים', w_coupon: 'רק בקופונים', w_coupon_d: 'לא בחנות. אפשר לבחור אותה ביוצר הקופונים', w_gift: 'מתנה בחינם לכולם', w_gift_d: 'מופיעה לכל השחקנים בקודים ומתנות', w_code: 'בקוד', w_code_d: 'מי שמקליד את הקוד מקבל אותה',
+    sm_coins: 'מחיר במטבעות', sm_gems: 'או מחיר ביהלומים', sm_code: 'הקוד (ריק = אקראי)', sm_note: 'הודעה (לא חובה)', sm_go: '🚀 יצירת החללית', sm_made: 'החללית {x} נוצרה! ✓', sm_made_c: 'החללית {x} נוצרה, עם הקוד {c} ✓',
+    sm_all: 'החלליות שנוצרו כאן', sm_none: 'עוד לא נוצרו חלליות.', sm_owners: '{n} שחקנים', sm_off: 'הוצאה', sm_on: 'החזרה', sm_hidden: 'מוסתרת', e_ship_no_name: 'צריך שם לחללית', e_ship_no_price: 'צריך מחיר לחנות',
     access: 'סוג הרשאה', a_code: 'כל מי שיודע את הקוד', a_code_d: 'מקלידים את הקוד במשחק', a_gift: 'מתנה לכולם', a_gift_d: 'מופיע לכל השחקנים בקודים ומתנות', a_players: 'רק שחקנים שבחרתי', a_players_d: 'רק להם, עם ההודעה', a_off: 'כבוי', a_off_d: 'אף אחד לא יכול לממש',
     players: 'שחקנים שמקבלים', players_hint: 'השחקנים שנבחרו רואים אותו בקודים ומתנות שלהם, בכל סוג הרשאה.', p_search: 'חיפוש שחקן…',
     create: 'יצירת קופון', creating: 'יוצר…', created: 'הקופון {x} נוצר! ✓', save: 'שמירה', saved: 'נשמר ✓', edit_t: 'אפשר לשנות רק את סוג ההרשאה ואת השחקנים',
@@ -163,6 +169,11 @@
     stickers: 'Stickers (up to 10)', add_st: '+ Sticker', st_text: 'Text', x: 'Left/right', y: 'Up/down', size: 'Size', rot: 'Rotate', del: 'Remove',
     offer: 'Shop offer (optional)', offer_hint: 'After redeeming, the player sees an offer with a button that opens the shop on that item.', o_none: 'No offer', o_shop: 'The shop', o_up: 'The upgrades', o_upx: 'Upgrade: {x}', o_ship: 'Ship: {x}', e_bad_offer: 'Bad offer',
     sg_t: '🔏 Automatic iPhone signing', sg_d: 'Pick the certificate zip (.p12, .mobileprovision and password.txt). The file is not sent anywhere: this page only turns it into text, which you paste as a GitHub secret. From then on every release is signed and gets an install link.', sg_pick: 'Pick the zip', sg_ok: 'found', sg_miss: 'missing', sg_s1: '1. Copy the name', sg_s2: '2. Copy the content', sg_s3: '3. Open GitHub → New secret', sg_steps: 'On GitHub: paste the name in Name and the content in Secret, then press Add secret.', sg_big: 'The file is too big for a secret (48KB max after converting).', sg_notzip: 'This is not a zip file.',
+    t_ships: '🚀 Ships', sm_t: 'New ship on the server', sm_d: 'The ship goes into the server\'s ship list, and every game gets it with the shop.', sm_server: 'Server', sm_main: 'Regular (all players)', sm_dev: 'Dev (SpaceShip Dev)',
+    sm_name_en: 'Name in English', sm_name_he: 'Name in Hebrew', sm_desc: 'Short description (optional)', sm_stats: 'Shot', sm_rate: 'Rate', sm_dmg: 'Damage', sm_side: 'Side shots', sm_pierce: 'Pierces',
+    sm_where: 'Where does the ship go?', w_shop: 'In the shop', w_shop_d: 'For sale for coins or diamonds', w_coupon: 'Coupons only', w_coupon_d: 'Not in the shop. Pick it in the coupon maker', w_gift: 'Free gift for everyone', w_gift_d: 'Shows up for every player in Codes & gifts', w_code: 'With a code', w_code_d: 'Whoever types the code gets it',
+    sm_coins: 'Price in coins', sm_gems: 'or price in diamonds', sm_code: 'The code (empty = random)', sm_note: 'Message (optional)', sm_go: '🚀 Create the ship', sm_made: 'Ship {x} created! ✓', sm_made_c: 'Ship {x} created, with the code {c} ✓',
+    sm_all: 'Ships made here', sm_none: 'No ships yet.', sm_owners: '{n} players', sm_off: 'Take out', sm_on: 'Bring back', sm_hidden: 'hidden', e_ship_no_name: 'The ship needs a name', e_ship_no_price: 'The shop needs a price',
     access: 'Access', a_code: 'Anyone with the code', a_code_d: 'They type the code in the game', a_gift: 'A gift for everyone', a_gift_d: 'Shows up for every player in Codes & gifts', a_players: 'Only players I choose', a_players_d: 'Only them, with the message', a_off: 'Off', a_off_d: 'Nobody can redeem it',
     players: 'Players who get it', players_hint: 'The chosen players see it in their Codes & gifts, whatever the access.', p_search: 'Search a player…',
     create: 'Create coupon', creating: 'Creating…', created: 'Coupon {x} created! ✓', save: 'Save', saved: 'Saved ✓', edit_t: 'Only the access and the players can change',
@@ -181,13 +192,13 @@
       .then(function (r) { if (r.ok) return location.reload(); $('tk-err').hidden = false; $('tk-err').textContent = T.tk_bad; })
       .catch(function () { $('tk-err').hidden = false; $('tk-err').textContent = T.error; }).then(function () { b.disabled = false; });
   };
-  $('tb-builds').textContent = T.t_builds; $('tb-coupons').textContent = T.t_coupons; $('all-t').textContent = T.all; $('cp-search').placeholder = T.search;
+  $('tb-builds').textContent = T.t_builds; $('tb-coupons').textContent = T.t_coupons; $('tb-ships').textContent = T.t_ships; $('all-t').textContent = T.all; $('cp-search').placeholder = T.search;
   var q = new URLSearchParams(location.search);
   function gate(msg) { $('gate').hidden = false; $('list').hidden = true; if (msg) { $('gate-err').hidden = false; $('gate-err').textContent = msg; } }
   if (q.get('denied') != null) gate(T.denied.replace('{x}', '@' + q.get('denied')));
   else if (q.get('error')) gate(T.error);
   else if (q.get('setup')) gate(T.setup);
-  var startTab = location.pathname.indexOf('/coupons') > 0 || location.hash === '#coupons' ? 'coupons' : 'builds';
+  var startTab = location.pathname.indexOf('/coupons') > 0 || location.hash === '#coupons' ? 'coupons' : location.hash === '#ships' ? 'ships' : 'builds';
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
   var KIND = [[/\.ipa$/i, 'iPhone'], [/\.apk$/i, 'Android'], [/setup.*\.exe$/i, 'Windows'], [/portable.*\.exe$/i, 'Windows Portable'], [/\.dmg$/i, 'macOS'], [/\.appimage$/i, 'Linux']];
   var kind = function (n) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(n)) return KIND[i][1]; return n; };
@@ -334,8 +345,9 @@
   var couponsLoaded = false;
   function tab(t) {
     document.querySelectorAll('.tabs2 button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    $('pane-builds').hidden = t !== 'builds'; $('pane-coupons').hidden = t !== 'coupons';
-    history.replaceState(null, '', t === 'coupons' ? '/dev#coupons' : '/dev');
+    $('pane-builds').hidden = t !== 'builds'; $('pane-coupons').hidden = t !== 'coupons'; $('pane-ships').hidden = t !== 'ships';
+    history.replaceState(null, '', t === 'coupons' ? '/dev#coupons' : t === 'ships' ? '/dev#ships' : '/dev');
+    if (t === 'ships' && !shipsLoaded) { shipsLoaded = true; drawShipMaker(); loadMyShips(); }
     if (t === 'coupons' && !couponsLoaded) { couponsLoaded = true; loadShips().then(loadCoupons); }
   }
   document.querySelectorAll('.tabs2 button').forEach(function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
@@ -459,10 +471,36 @@
     st.onclick = function (e) { var b = e.target.closest('[data-stdel]'); if (!b) return; spec.stickers.splice(+b.dataset.stdel, 1); drawDesigner(); };
     refresh();
   }
+
+  function drawShipDesigner() {
+    var d = $('s-des'), colors = [['body', T.c_body], ['accent', T.c_accent], ['glow', T.c_glow]];
+    d.innerHTML = '<div class="des"><div class="prev"><img id="sd-prev" alt=""></div><div>' +
+      '<h3>' + T.shape + '</h3><div class="chips2" id="sd-shapes">' + Art.CUSTOM_SHAPES.map(function (s) { return '<button type="button" class="chip2' + (s === sspec.shape ? ' on' : '') + '" data-shape="' + s + '">' + s + '</button>'; }).join('') + '</div>' +
+      '<div class="row2" style="margin-top:10px">' + colors.map(function (c) { return '<label class="f">' + c[1] + '<input type="color" data-col="' + c[0] + '" value="' + sspec[c[0]] + '" style="height:42px;padding:4px"></label>'; }).join('') + '</div>' +
+      '<div class="row2" style="margin-top:10px"><label class="f">' + T.aura + '<select id="sd-aura">' + opts([null].concat(Art.CUSTOM_AURAS), sspec.aura) + '</select></label>' +
+      '<label class="f">' + T.fx + '<select id="sd-fx">' + opts([null].concat(Art.CUSTOM_FX), sspec.fx) + '</select></label>' +
+      '<label class="f">' + T.gun + '<select id="sd-gun">' + opts(Art.CUSTOM_GUNS, sspec.gun) + '</select></label></div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="sd-mirror"' + (sspec.mirror ? ' checked' : '') + '> ' + T.mirror + '</label>' +
+      '<h3>' + T.stickers + ' <button type="button" class="sm" id="sd-add">' + T.add_st + '</button></h3><div id="sd-st">' + sspec.stickers.map(stickerRow).join('') + '</div>' +
+      '</div></div>';
+    var refresh = function () { $('sd-prev').src = sDesignPreview(); };
+    $('sd-shapes').onclick = function (e) { var b = e.target.closest('[data-shape]'); if (!b) return; sspec.shape = b.dataset.shape; d.querySelectorAll('[data-shape]').forEach(function (x) { x.classList.toggle('on', x === b); }); refresh(); };
+    d.querySelectorAll('[data-col]').forEach(function (i) { i.oninput = function () { sspec[i.dataset.col] = i.value; refresh(); }; });
+    $('sd-aura').onchange = function () { sspec.aura = this.value || null; refresh(); };
+    $('sd-fx').onchange = function () { sspec.fx = this.value || null; refresh(); };
+    $('sd-gun').onchange = function () { sspec.gun = this.value; refresh(); };
+    $('sd-mirror').onchange = function () { sspec.mirror = this.checked; refresh(); };
+    $('sd-add').onclick = function () { if (sspec.stickers.length >= 10) return; sspec.stickers.push({ k: 'star', x: 14, y: 6, s: 12, r: 0, c: '#fde047' }); drawShipDesigner(); };
+    var st = $('sd-st');
+    st.oninput = function (e) { var t = e.target, i = t.dataset.st; if (i == null) return; var k = t.dataset.k; sspec.stickers[i][k] = (k === 'c' || k === 't' || k === 'k') ? t.value : +t.value; refresh(); };
+    st.onchange = function (e) { if (e.target.dataset.k === 'k') drawShipDesigner(); };
+    st.onclick = function (e) { var b = e.target.closest('[data-stdel]'); if (!b) return; sspec.stickers.splice(+b.dataset.stdel, 1); drawShipDesigner(); };
+    refresh();
+  }
   function errMsg(e) {
     var m = String(e || ''); var nd = /no_device:(.*)/.exec(m); if (nd) return tr('e_no_device', { x: nd[1] }); var p = /no_player:(.*)/.exec(m);
     if (p) return tr('e_no_player', { x: '@' + p[1] });
-    var k = { bad_offer: 'e_bad_offer', bad_code: 'e_bad_code', code_taken: 'e_code_taken', bad_amount: 'e_bad_amount', empty_coupon: 'empty', dev_denied: 'e_dev_denied' };
+    var k = { ship_no_name: 'e_ship_no_name', ship_no_price: 'e_ship_no_price', bad_offer: 'e_bad_offer', bad_code: 'e_bad_code', code_taken: 'e_code_taken', bad_amount: 'e_bad_amount', empty_coupon: 'empty', dev_denied: 'e_dev_denied' };
     for (var x in k) if (m.indexOf(x) >= 0) return T[k[x]];
     return tr('e_other', { x: m });
   }
@@ -484,6 +522,72 @@
       loadCoupons();
     }).catch(function (e) { st.className = 'err'; st.textContent = errMsg(e.message); }).then(function () { go.disabled = false; });
   }
+
+  // ---------- ships made on the server ----------
+  var shipsLoaded = false, sspec = { shape: 'arrow', body: '#d7e3ff', accent: '#3b82f6', glow: '#60a5fa', aura: null, fx: null, gun: 'laser', mirror: true, stickers: [] };
+  var sform = { server: 'main', where: 'shop', rate: 1.6, dmg: 2.4, side: 0, pierce: false };
+  function sDesignPreview() { Art.addCustom('__sdev', sspec, ''); try { return Art.shipPreview('__sdev', 180); } catch (e) { return ''; } }
+  function sapi(method, body, q) {
+    return fetch('/api/dev/ships' + (q || ''), { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-SS-Dev': '1' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (r.status === 401) { gate(); throw new Error('sign_in'); } if (!r.ok) throw new Error(d.error || r.status); return d; }); });
+  }
+  function radios(name, list, cur) {
+    return '<div class="acc">' + list.map(function (a) { return '<label><input type="radio" name="' + name + '" value="' + a[0] + '"' + (a[0] === cur ? ' checked' : '') + '><b>' + a[1] + '</b>' + (a[2] ? '<small>' + a[2] + '</small>' : '') + '</label>'; }).join('') + '</div>';
+  }
+  function drawShipMaker() {
+    var el = $('smaker');
+    var rng = function (k, min, max, step, label) { return '<label class="f">' + label + ' <b id="sv-' + k + '">' + sform[k] + '</b><input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + sform[k] + '" data-sf="' + k + '"></label>'; };
+    el.innerHTML = '<h2>🚀 ' + T.sm_t + '</h2><div class="hint">' + T.sm_d + '</div>' +
+      '<h3>' + T.sm_server + '</h3>' + radios('s-server', [['main', T.sm_main], ['dev', T.sm_dev]], sform.server) +
+      '<div class="row2" style="margin-top:10px"><label class="f">' + T.sm_name_en + '<input id="s-en" maxlength="24" dir="ltr"></label><label class="f">' + T.sm_name_he + '<input id="s-he" maxlength="24" dir="rtl"></label></div>' +
+      '<label class="f" style="margin-top:10px">' + T.sm_desc + '<input id="s-desc" maxlength="80" dir="auto"></label>' +
+      '<h3>🎨 ' + T.design + '</h3><div id="s-des"></div>' +
+      '<h3>🔫 ' + T.sm_stats + '</h3><div class="row2">' + rng('rate', 0.5, 2.5, 0.05, T.sm_rate) + rng('dmg', 0.5, 5, 0.1, T.sm_dmg) + rng('side', 0, 5, 1, T.sm_side) + '</div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="s-pierce"' + (sform.pierce ? ' checked' : '') + '> ' + T.sm_pierce + '</label>' +
+      '<h3>📍 ' + T.sm_where + '</h3>' + radios('s-where', [['shop', T.w_shop, T.w_shop_d], ['coupon', T.w_coupon, T.w_coupon_d], ['gift', T.w_gift, T.w_gift_d], ['code', T.w_code, T.w_code_d]], sform.where) +
+      '<div id="s-price" class="row2" style="margin-top:10px"><label class="f">🪙 ' + T.sm_coins + '<input id="s-coins" dir="ltr" placeholder="5000"></label><label class="f">💎 ' + T.sm_gems + '<input id="s-gems" dir="ltr" placeholder="0"></label></div>' +
+      '<div id="s-give" style="margin-top:10px"><label class="f" id="s-code-l">' + T.sm_code + '<input id="s-code" maxlength="32" dir="ltr" style="text-transform:uppercase"></label><label class="f" style="margin-top:8px">' + T.sm_note + '<input id="s-note" maxlength="300" dir="auto"></label></div>' +
+      '<button class="go" id="s-go">' + T.sm_go + '</button><p id="s-st" style="text-align:center"></p>';
+    var where = function () { $('s-price').hidden = sform.where !== 'shop'; $('s-give').hidden = sform.where !== 'gift' && sform.where !== 'code'; $('s-code-l').hidden = sform.where !== 'code'; };
+    el.querySelectorAll('input[name=s-where]').forEach(function (r) { r.onchange = function () { sform.where = r.value; where(); }; });
+    el.querySelectorAll('input[name=s-server]').forEach(function (r) { r.onchange = function () { sform.server = r.value; loadMyShips(); }; });
+    el.querySelectorAll('[data-sf]').forEach(function (i) { i.oninput = function () { sform[i.dataset.sf] = +i.value; $('sv-' + i.dataset.sf).textContent = i.value; }; });
+    $('s-pierce').onchange = function () { sform.pierce = this.checked; };
+    where(); drawShipDesigner();
+    $('s-go').onclick = function () {
+      var st = $('s-st'), go = this, coins = parseAmt($('s-coins').value), gems = parseAmt($('s-gems').value);
+      if (isNaN(coins) || isNaN(gems)) { st.className = 'err'; st.textContent = T.e_bad_amount; return; }
+      var s0 = Art.addCustom('__sdev', sspec, '');
+      var ship = { name: { en: $('s-en').value, he: $('s-he').value }, description: { en: $('s-desc').value, he: $('s-desc').value },
+        mode: sform.where === 'shop' ? 'shop' : 'coupon', price: coins, gems: gems, shape: sspec.shape, body: sspec.body, accent: sspec.accent, glow: sspec.glow,
+        aura: sspec.aura, fx: sspec.fx, style: sspec.gun, rate: sform.rate, dmg: sform.dmg, side: sform.side, pierce: sform.pierce, design: s0.design || [] };
+      var give = { kind: sform.where === 'gift' || sform.where === 'code' ? sform.where : 'none', code: $('s-code').value, note: $('s-note').value };
+      go.disabled = true; st.className = ''; st.textContent = T.creating;
+      sapi('POST', { server: sform.server, ship: ship, give: give }).then(function (r) {
+        st.className = 'ok'; st.textContent = r.coupon ? tr('sm_made_c', { x: r.id, c: r.coupon }) : tr('sm_made', { x: r.id });
+        loadMyShips(); if (sform.server === 'main') { loadShips(); couponsLoaded = false; }
+      }).catch(function (e) { st.className = 'err'; st.textContent = errMsg(e.message); }).then(function () { go.disabled = false; });
+    };
+  }
+  function loadMyShips() {
+    $('sall-t').textContent = T.sm_all + ' · ' + (sform.server === 'dev' ? T.sm_dev : T.sm_main);
+    $('sl').innerHTML = '<p style="color:var(--muted)">' + T.loading + '</p>';
+    sapi('GET', null, '?server=' + sform.server).then(function (d) {
+      var list = d.ships || [];
+      $('sl').innerHTML = list.length ? list.map(function (x) {
+        var nm = (he && x.name.he) || x.name.en || x.id, img = '';
+        try { if (Art.SHIPS.some(function (s) { return s.id === x.id; })) img = '<img src="' + shipImg(x.id, 72) + '" alt="" style="width:56px;height:56px">'; } catch (e) {}
+        var where = x.coupon ? T.w_coupon : (x.gems ? '💎 ' + fmt(x.gems) : '🪙 ' + fmt(x.price));
+        return '<div class="cp"><h3 style="display:flex;gap:10px;align-items:center">' + img + esc(nm) + ' <small dir="ltr" style="opacity:.6">' + esc(x.id) + '</small>' + (x.active ? '' : ' <span class="badge2 off">' + T.sm_hidden + '</span>') + '</h3>' +
+          '<div class="meta">' + where + ' · ' + tr('sm_owners', { n: x.owners }) + '</div>' +
+          '<button class="sm" data-sact="' + esc(x.id) + '" data-on="' + (x.active ? '0' : '1') + '">' + (x.active ? T.sm_off : T.sm_on) + '</button></div>';
+      }).join('') : '<p>' + T.sm_none + '</p>';
+    }).catch(function (e) { $('sl').innerHTML = '<p class="err">' + esc(errMsg(e.message)) + '</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sact]'); if (!b) return; b.disabled = true;
+    sapi('PATCH', { server: sform.server, id: b.dataset.sact, active: b.dataset.on === '1' }).then(loadMyShips).catch(function (x) { alert(errMsg(x.message)); b.disabled = false; });
+  });
 
   // ---------- every coupon (only the access and the players can change) ----------
   function loadCoupons() {
