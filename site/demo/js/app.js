@@ -664,17 +664,20 @@
   // .slk = SpaceShip Login Key: a small text file with a header and the key. The game reads the SSK1. key from it
   // (old .txt key files still work). On phones it is written as a real file and handed to the share sheet
   // (Save to Files / Drive / AirDrop); tapping a .slk file opens SpaceShip with the key filled in.
-  const SLK_MIME = 'application/x-spaceship-login-key';
+  // SpaceShip Dev (its own server and accounts) uses its own kind of file: .sdlk (SpaceShip Dev Login Key)
+  const KF = window.SS_DEV ? { ext: 'sdlk', tag: 'SDLK', title: 'SpaceShip Dev Login Key', app: 'SpaceShip-Dev' }
+                           : { ext: 'slk', tag: 'SLK', title: 'SpaceShip Login Key', app: 'SpaceShip' };
+  const SLK_MIME = window.SS_DEV ? 'application/x-spaceship-dev-login-key' : 'application/x-spaceship-login-key';
   const PW_DOMAIN = String(window.SS_DOMAIN || '').trim();
   // the device's own password manager: Google Password Manager (Credential Manager) on Android,
   // Apple Passwords (shared web credentials) on iPhone - iPhone needs the app linked to the website (Associated Domain)
   const OS = window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web';
   const nativePw = () => NATIVE && !!Cap.SavePassword && (OS === 'android' || (OS === 'ios' && !!PW_DOMAIN));
   function slkText() {
-    return `SpaceShip Login Key (SLK)\nFormat: SLK/1\nAccount: @${user.handle}\nName: ${user.name}\nCreated: ${new Date().toISOString()}\n\n${t('key_file_note')}\n\n${makeKey(user)}\n`;
+    return `${KF.title} (${KF.tag})\nFormat: ${KF.tag}/1\nAccount: @${user.handle}\nName: ${user.name}\nCreated: ${new Date().toISOString()}\n\n${t('key_file_note')}\n\n${makeKey(user)}\n`;
   }
   async function saveKeyFile() {
-    const key = makeKey(user), name = `SpaceShip-${user.handle}.slk`, text = slkText();
+    const key = makeKey(user), name = `${KF.app}-${user.handle}.${KF.ext}`, text = slkText();
     try {
       if (NATIVE && Cap.Filesystem && Cap.Share) {
         const w = await Cap.Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
@@ -725,7 +728,7 @@
         <button class="btn primary" id="k-go" type="submit">${t('login')}</button>
       </form>
       ${nativePw() ? `<button class="btn small" id="k-saved" type="button">🔐 ${t('pw_use_saved')}</button>` : ''}
-      <label class="btn small" style="cursor:pointer">📄 ${t('key_file_pick')}<input id="k-file" type="file" accept=".slk,.txt,text/plain,${SLK_MIME}" hidden></label>
+      <label class="btn small" style="cursor:pointer">📄 ${t('key_file_pick')}<input id="k-file" type="file" accept=".${KF.ext},.txt,text/plain,${SLK_MIME}" hidden></label>
       <button class="btn ghost" id="k-x">${t('cancel')}</button>`, m => {
       const st = m.querySelector('#k-st'), inp = m.querySelector('#k-in'), go = m.querySelector('#k-go'), form = m.querySelector('#k-form');
       m.querySelector('#k-x').onclick = closeModal;

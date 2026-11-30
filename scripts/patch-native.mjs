@@ -3,6 +3,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const SCHEME = process.env.SS_SCHEME || 'com.spaceship.game';   // SpaceShip Dev uses com.spaceship.game.dev
+// login key files: .slk for SpaceShip, .sdlk (SpaceShip Dev Login Key) for SpaceShip Dev
+const DEV = SCHEME.endsWith('.dev');
+const KEY = DEV ? { ext: 'sdlk', uti: 'com.spaceship.game.dev.sdlk', mime: 'application/x-spaceship-dev-login-key', name: 'SpaceShip Dev Login Key' }
+                : { ext: 'slk', uti: 'com.spaceship.game.slk', mime: 'application/x-spaceship-login-key', name: 'SpaceShip Login Key' };
 
 const manifest = 'android/app/src/main/AndroidManifest.xml';
 if (existsSync(manifest)) {
@@ -30,18 +34,18 @@ if (existsSync(manifest)) {
 // .slk (SpaceShip Login Key) files open the app: Android intent filter for the file's MIME type
 if (existsSync(manifest)) {
   let xml = readFileSync(manifest, 'utf8');
-  if (!xml.includes('application/x-spaceship-login-key')) {
+  if (!xml.includes(KEY.mime)) {
     xml = xml.replace('</activity>', `    <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:scheme="file" />
-                <data android:mimeType="application/x-spaceship-login-key" />
+                <data android:mimeType="${KEY.mime}" />
             </intent-filter>
         </activity>`);
     writeFileSync(manifest, xml);
-    console.log('android: .slk files registered');
+    console.log(`android: .${KEY.ext} files registered`);
   }
 }
 
@@ -49,14 +53,14 @@ const plist = 'ios/App/App/Info.plist';
 // iOS: declare the .slk type (com.spaceship.game.slk) so Files, Mail and the share sheet know it and open it in SpaceShip
 if (existsSync(plist)) {
   let xml = readFileSync(plist, 'utf8');
-  if (!xml.includes('com.spaceship.game.slk')) {
+  if (!xml.includes(KEY.uti)) {
     const entry = `\t<key>UTExportedTypeDeclarations</key>
 \t<array>
 \t\t<dict>
 \t\t\t<key>UTTypeIdentifier</key>
-\t\t\t<string>com.spaceship.game.slk</string>
+\t\t\t<string>${KEY.uti}</string>
 \t\t\t<key>UTTypeDescription</key>
-\t\t\t<string>SpaceShip Login Key</string>
+\t\t\t<string>${KEY.name}</string>
 \t\t\t<key>UTTypeConformsTo</key>
 \t\t\t<array>
 \t\t\t\t<string>public.data</string>
@@ -65,11 +69,11 @@ if (existsSync(plist)) {
 \t\t\t<dict>
 \t\t\t\t<key>public.filename-extension</key>
 \t\t\t\t<array>
-\t\t\t\t\t<string>slk</string>
+\t\t\t\t\t<string>${KEY.ext}</string>
 \t\t\t\t</array>
 \t\t\t\t<key>public.mime-type</key>
 \t\t\t\t<array>
-\t\t\t\t\t<string>application/x-spaceship-login-key</string>
+\t\t\t\t\t<string>${KEY.mime}</string>
 \t\t\t\t</array>
 \t\t\t</dict>
 \t\t</dict>
@@ -78,14 +82,14 @@ if (existsSync(plist)) {
 \t<array>
 \t\t<dict>
 \t\t\t<key>CFBundleTypeName</key>
-\t\t\t<string>SpaceShip Login Key</string>
+\t\t\t<string>${KEY.name}</string>
 \t\t\t<key>CFBundleTypeRole</key>
 \t\t\t<string>Viewer</string>
 \t\t\t<key>LSHandlerRank</key>
 \t\t\t<string>Owner</string>
 \t\t\t<key>LSItemContentTypes</key>
 \t\t\t<array>
-\t\t\t\t<string>com.spaceship.game.slk</string>
+\t\t\t\t<string>${KEY.uti}</string>
 \t\t\t</array>
 \t\t</dict>
 \t</array>
@@ -95,7 +99,7 @@ if (existsSync(plist)) {
     const end = xml.lastIndexOf('</dict>');
     xml = xml.slice(0, end) + entry + xml.slice(end);
     writeFileSync(plist, xml);
-    console.log('ios: .slk files registered');
+    console.log(`ios: .${KEY.ext} files registered`);
   }
 }
 if (existsSync(plist)) {
