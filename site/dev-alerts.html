@@ -169,6 +169,11 @@
     });
   }
   var step = '';
+  // iPhone: the service worker has to be running before subscribing, so it is registered as soon as the page opens
+  var regP = ok ? navigator.serviceWorker.register('/sw.js', { scope: '/dev-alerts' }).catch(function (e) { console.warn('sw', e); return null; }) : Promise.resolve(null);
+  // no step may hang without saying where (iPhone can wait forever on some of them)
+  function within(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout ' + Math.round(ms / 1000) + 's')); }, ms); })]); }
+  function at(s) { step = s; var dbg = document.getElementById('dbg'); if (dbg) { dbg.hidden = false; dbg.className = 'small'; dbg.textContent = '… ' + s; } }
   go.onclick = async function () {
     if (!accts.length) return needApp();
     var add = accts.filter(function (a) { return a.want && !a.on; }), drop = accts.filter(function (a) { return !a.want && a.on; });
@@ -177,24 +182,24 @@
     try {
       var sub = null;
       if (add.length) {
-        step = 'permission'; var perm = await Notification.requestPermission();
-        if (perm !== 'granted') { go.disabled = false; return say('np_denied', 'err'); }
-        step = 'sw'; var reg = await navigator.serviceWorker.register('/sw.js', { scope: '/dev-alerts' }); await swActive(reg);
-        step = 'key'; var key = (await (await fetch('/api/push-dev/key')).json()).key;
-        step = 'subscribe';
-        sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+        at('permission'); var perm = Notification.permission === 'granted' ? 'granted' : await within(Notification.requestPermission(), 60000);
+        if (perm !== 'granted') { go.disabled = false; document.getElementById('dbg').hidden = true; return say('np_denied', 'err'); }
+        at('sw'); var reg = (await within(regP, 15000)) || await within(navigator.serviceWorker.register('/sw.js', { scope: '/dev-alerts' }), 15000); await swActive(reg);
+        at('key'); var key = (await (await within(fetch('/api/push-dev/key'), 15000)).json()).key;
+        at('subscribe');
+        sub = await within(reg.pushManager.getSubscription(), 10000) || await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) }), 30000);
         endpoint = sub.endpoint;
       }
       for (var i = 0; i < add.length; i++) {   // one welcome notification, not one per account
-        var r = await fetch('/api/push-dev/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: add[i].tok, subscription: sub.toJSON(), lang: notifLang || lang, ua: navigator.userAgent, welcome: i === 0 }) });
+        at('save'); var r = await fetch('/api/push-dev/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: add[i].tok, subscription: sub.toJSON(), lang: notifLang || lang, ua: navigator.userAgent, welcome: i === 0 }) });
         var d = await r.json();
         if (!r.ok) { go.disabled = false; if (d.error === 'link_expired') { tokens = []; store('ss_dev_push_ts', null); needApp(); return say('np_expired', 'err'); } return say('np_failed', 'err'); }
         add[i].on = true;
       }
       for (var j = 0; j < drop.length; j++) { await rpc('push_unsubscribe', { p_token: drop[j].tok, p_endpoint: endpoint }); drop[j].on = false; }
-      render();
+      render(); document.getElementById('dbg').hidden = true;
       say(accts.some(function (a) { return a.on; }) ? 'np_saved' : 'np_all_off', 'ok');
-    } catch (e) { console.warn(e); go.disabled = false; say('np_failed', 'err'); var dbg = document.getElementById('dbg'); if (dbg) { dbg.hidden = false; dbg.textContent = step + ': ' + ((e && (e.name + ' ' + e.message)) || e); } }
+    } catch (e) { console.warn(e); go.disabled = false; say('np_failed', 'err'); var dbg = document.getElementById('dbg'); if (dbg) { dbg.hidden = false; dbg.className = 'err'; dbg.textContent = step + ': ' + ((e && (e.name + ' ' + e.message)) || e); } }
   };
 </script>
 </body>

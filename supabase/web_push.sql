@@ -89,6 +89,7 @@ grant execute on function public.push_link_token(uuid, text, text), public.push_
 
 -- several saved accounts on one browser / device (SpaceShip Alerts lets the player pick them)
 alter table public.push_subscriptions drop constraint if exists push_subscriptions_pkey;
+-- 7 days: on iPhone the link travels inside the Home Screen icon (SpaceShip Alerts), which may be opened later
 alter table public.push_subscriptions add primary key (endpoint, profile_id);
 create or replace function public.push_link_token(p_id uuid, p_secret text, p_device text default null) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -96,7 +97,7 @@ declare v text := replace(gen_random_uuid()::text, '-', '') || replace(gen_rando
 begin
   perform public.ss_auth(p_id, p_secret);
   delete from public.push_link_tokens where expires_at < now();
-  insert into public.push_link_tokens(token, profile_id, device, expires_at) values (v, p_id, left(p_device, 64), now() + interval '24 hours');
+  insert into public.push_link_tokens(token, profile_id, device, expires_at) values (v, p_id, left(p_device, 64), now() + interval '7 days');
   return v;
 end $$;
 create or replace function public.push_token_state(p_token text, p_endpoint text default null) returns jsonb
