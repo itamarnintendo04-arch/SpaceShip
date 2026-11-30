@@ -50,8 +50,20 @@ jobs:
           mkdir Payload
           cp -R ios-build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qr SpaceShip-Dev-iOS-unsigned.ipa Payload
+      # signed copy, installed in one tap from /dev (only when the IOS_CERT_ZIP secret is set, see README)
+      - name: Sign IPA
+        env:
+          IOS_CERT_ZIP: ${{ secrets.IOS_CERT_ZIP }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+        run: scripts/ios-sign.sh ios-build/Build/Products/Release-iphoneos/App.app "0.${{ github.run_number }}" __IPA_URL__ "SpaceShip Dev" SpaceShip-Dev-iOS .dev
       - uses: actions/upload-artifact@v4
-        with: { name: dev-ios, path: SpaceShip-Dev-iOS-unsigned.ipa, retention-days: 3 }
+        with:
+          name: dev-ios
+          retention-days: 3
+          path: |
+            SpaceShip-Dev-iOS-unsigned.ipa
+            SpaceShip-Dev-iOS.ipa
+            SpaceShip-Dev-iOS.plist
 
   android:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dev]')
@@ -145,7 +157,7 @@ jobs:
 
             | Device | File |
             |---|---|
-            | iPhone / iPad | `SpaceShip-Dev-iOS-unsigned.ipa` (Sideloadly / AltStore) |
+            | iPhone / iPad | `SpaceShip-Dev-iOS.ipa` (signed: install from /dev) or `SpaceShip-Dev-iOS-unsigned.ipa` (Sideloadly / AltStore) |
             | Android | `SpaceShip-Dev.apk` |
             | Windows | `SpaceShip-Dev-Setup-….exe` or `SpaceShip-Dev-Portable-….exe` |
             | macOS | `SpaceShip-Dev-…-mac.dmg` |
