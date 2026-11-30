@@ -3,12 +3,10 @@
 #   IOS_CERT_ZIP       the certificate zip, in base64: a .p12, a .mobileprovision and password.txt (only the .p12 password)
 #   IOS_CERT_PASSWORD  optional: used only when the zip has no password.txt
 # Makes SpaceShip-iOS.ipa (signed) and SpaceShip-iOS.plist (the manifest for the itms-services:// install link).
-# Usage: scripts/ios-sign.sh <App.app> <version> <ipa url> [title] [output name] [bundle suffix]
-#   SpaceShip Dev: ... "SpaceShip Dev" SpaceShip-Dev-iOS .dev  (its own bundle id, so it installs next to the regular game;
-#   the ipa url can be __IPA_URL__, filled in by the website when it serves the manifest)
+# Usage: scripts/ios-sign.sh <App.app> <version> <ipa url>
 # Without the secrets it does nothing (the release keeps only the unsigned .ipa).
 set -euo pipefail
-APP_IN="$1"; VERSION="$2"; IPA_URL="$3"; TITLE="${4:-SpaceShip}"; OUT="${5:-SpaceShip-iOS}"; SUFFIX="${6:-}"
+APP_IN="$1"; VERSION="$2"; IPA_URL="$3"
 if [ -z "${IOS_CERT_ZIP:-}" ]; then echo "No IOS_CERT_ZIP secret: skipping signing"; exit 0; fi
 W="${RUNNER_TEMP:-/tmp}/ios-sign"; rm -rf "$W"; mkdir -p "$W/c"
 # accept plain base64 or Windows "certutil -encode" output (with BEGIN/END lines)
@@ -47,8 +45,8 @@ BUNDLE=$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
 # the profile decides the bundle id: exact, "prefix.*" or "*"
 case "$PAT" in
   '*') ;;
-  *'*') BUNDLE="${PAT%\*}spaceship$SUFFIX" ;;
-  *) BUNDLE="$PAT"; [ -n "$SUFFIX" ] && echo "::warning::The profile allows only $PAT: this build replaces the other SpaceShip on the phone" ;;
+  *'*') BUNDLE="${PAT%\*}spaceship" ;;
+  *) BUNDLE="$PAT" ;;
 esac
 $PB -c "Set :CFBundleIdentifier $BUNDLE" "$APP/Info.plist"
 $PB -x -c 'Print :Entitlements' "$W/prov.plist" > "$W/ent.plist"
@@ -61,9 +59,9 @@ find "$APP" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' 
 done
 codesign -f -s "$IDENT" --keychain "$KC" --entitlements "$W/ent.plist" "$APP"
 codesign -v "$APP"
-(cd "$W" && zip -qr "$OLDPWD/$OUT.ipa" Payload)
+(cd "$W" && zip -qr "$OLDPWD/SpaceShip-iOS.ipa" Payload)
 
-cat > "$OUT.plist" <<EOF
+cat > SpaceShip-iOS.plist <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>items</key><array><dict>
@@ -72,10 +70,10 @@ cat > "$OUT.plist" <<EOF
     <key>bundle-identifier</key><string>$BUNDLE</string>
     <key>bundle-version</key><string>$VERSION</string>
     <key>kind</key><string>software</string>
-    <key>title</key><string>$TITLE</string>
+    <key>title</key><string>SpaceShip</string>
   </dict>
 </dict></array></dict></plist>
 EOF
 security delete-keychain "$KC" || true
 rm -rf "$W"
-echo "Signed: $OUT.ipa ($BUNDLE)"
+echo "Signed: SpaceShip-iOS.ipa ($BUNDLE)"
