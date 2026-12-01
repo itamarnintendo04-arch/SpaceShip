@@ -22,7 +22,11 @@
   const DESKTOP = PLATFORM === 'desktop' || (!NATIVE && matchMedia('(pointer: fine)').matches && innerWidth >= 900);
   // ONE switch for the features still in testing (Google sign-in, quests, companion, weekly tournament, picture loading screen):
   // on in SpaceShip Dev only. To give them to everyone, change it to: var LAUNCH_ON = true;
-  var LAUNCH_ON = !!window.SS_DEV;
+  // the public beta (window.SS_BETA, e.g. "1.1.95 Beta 3") has them on too, like SpaceShip Dev
+  var LAUNCH_ON = !!window.SS_DEV || !!window.SS_BETA;
+  if (window.SS_BETA) { document.documentElement.classList.add('is-beta');
+    const tag = () => { const b = document.createElement('div'); b.className = 'beta-tag'; b.textContent = 'BETA'; b.title = String(window.SS_BETA); document.body.appendChild(b); };
+    if (document.body) tag(); else document.addEventListener('DOMContentLoaded', tag); }
   // The website's demo (spaceship-site.vercel.app/demo, window.SS_DEMO): offline, the first 10 levels, 5 ships, no shop.
   // Everything else is shown locked with "FULL VERSION" and a link to download the game.
   var DEMO = !!window.SS_DEMO;
@@ -1440,7 +1444,7 @@
       if (PLATFORM === 'desktop' && os === 'Mac') name = 'Mac';
       model = model || os;
     }
-    return { id: DEVICE, name: name.slice(0, 40), platform, model: model.slice(0, 60), version: String(window.SS_VERSION || 'dev') };
+    return { id: DEVICE, name: name.slice(0, 40), platform, model: model.slice(0, 60), version: String(window.SS_BETA || window.SS_VERSION || 'dev') };
   }
   async function registerDevice() { if (!user || user.offline) return; try { await Net.deviceSeen(user, await deviceInfo()); } catch (e) { console.warn('device', e); } }
   function devicesBox() {

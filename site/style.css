@@ -208,3 +208,8 @@ details p { margin: 0 0 16px; color: var(--muted); }
 
 /* the browser demo button */
 .btn.demo { background: linear-gradient(135deg, #ea580c, #db2777); color: #fff; box-shadow: 0 8px 24px rgba(234, 88, 12, .35); }
+
+/* the public beta box under the downloads */
+.beta-box { margin: 18px auto 0; max-width: 760px; padding: 16px 18px; border-radius: 20px; border: 1px dashed #fde047; background: rgba(253, 224, 71, .06); text-align: center; }
+.beta-box h3 { margin: 0 0 4px; } .beta-box h3 b { color: #fde047; font-size: .9em; }
+.beta-box .old-files { justify-content: center; }
