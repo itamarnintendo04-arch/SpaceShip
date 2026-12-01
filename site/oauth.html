@@ -28,10 +28,10 @@
 </div></main>
 <script>
   // Back from "Continue with Google": hand the sign-in result (?code=… or ?error=…) to the app.
-  // ?app=dev sends it to SpaceShip Dev instead of the regular game.
+  // ?app=dev sends it to SpaceShip Dev, ?app=beta to SpaceShip Beta, instead of the regular game.
   var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
-  var q = new URLSearchParams(location.search), app = q.get('app') === 'dev' ? 'com.spaceship.game.dev' : 'com.spaceship.game';
+  var q = new URLSearchParams(location.search), app = q.get('app') === 'dev' ? 'com.spaceship.game.dev' : q.get('app') === 'beta' ? 'com.spaceship.game.beta' : 'com.spaceship.game';
   q.delete('app');
   var target = app + '://oauth' + (q.toString() ? '?' + q.toString() : '') + (location.hash || '');
   document.getElementById('t').textContent = he ? 'חוזרים למשחק…' : 'Back to the game…';

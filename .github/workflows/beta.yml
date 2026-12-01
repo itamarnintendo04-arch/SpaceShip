@@ -3,8 +3,10 @@ name: Build SpaceShip Beta (public)
 # The public beta of the next version (e.g. 1.1.95 Beta): every app, with everything that is still being tested
 # turned on (window.SS_BETA). It goes to a GitHub *pre-release* (beta-95), so the regular release, the website's
 # main download buttons and the update window are not touched. The website shows it under "Beta".
+# It is its own app, "SpaceShip Beta" (com.spaceship.game.beta, BETA icon: scripts/beta-mark.mjs, assets/beta), so it
+# installs next to the regular game - on the regular server, with the same accounts.
 # Its version for the update check is 1.1.94.9NN: newer than 1.1.94, older than 1.1.95, so beta players are
-# asked to update when the real 1.1.95 comes out. Android installs it over the regular app (same app id).
+# asked to update when the real 1.1.95 comes out.
 # Start it with [beta] in a commit message ([beta release-96] for another number), or Actions -> Run workflow.
 on:
   push:
@@ -15,6 +17,9 @@ on:
 permissions:
   contents: write
   actions: read
+
+env:
+  SS_SCHEME: com.spaceship.game.beta
 
 concurrency:
   group: build-beta-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message || '', '[beta')) && 'beta' || github.run_id }}
@@ -63,10 +68,10 @@ jobs:
 
             | Device | File |
             |---|---|
-            | Android | `SpaceShip-Beta.apk` (installs over the regular SpaceShip) |
-            | Windows | `SpaceShip-Setup-….exe` or `SpaceShip-Portable-….exe` |
-            | Linux | `SpaceShip-….AppImage` |
-            | macOS | `SpaceShip-…-mac.dmg` |
+            | Android | `SpaceShip-Beta.apk` (its own app, next to the regular SpaceShip) |
+            | Windows | `SpaceShip-Beta-Setup-….exe` or `SpaceShip-Beta-Portable-….exe` |
+            | Linux | `SpaceShip-Beta-….AppImage` |
+            | macOS | `SpaceShip-Beta-…-mac.dmg` |
             | iPhone / iPad | `SpaceShip-Beta-iOS.ipa` (signed: install from the website) or `SpaceShip-Beta-iOS-unsigned.ipa` (Sideloadly / AltStore) |
 
   android:
@@ -89,6 +94,7 @@ jobs:
       - run: npm ci
       - run: npm run vendor
       - run: echo "window.SS_VERSION = '${{ needs.release.outputs.sver }}'; window.SS_BETA = '${{ needs.release.outputs.label }}'; window.SS_DOMAIN = '${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}';" > www/js/version.js
+      - run: node scripts/beta-mark.mjs
       - run: npx cap add android && node scripts/patch-native.mjs
       - run: npx capacitor-assets generate --android --iconBackgroundColor '#05021a' --splashBackgroundColor '#05021a'
       - name: Set version
@@ -122,6 +128,7 @@ jobs:
           npm ci
           npm run vendor
           echo "window.SS_VERSION = '${{ needs.release.outputs.sver }}'; window.SS_BETA = '${{ needs.release.outputs.label }}'; window.SS_DOMAIN = '${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}';" > www/js/version.js
+          node scripts/beta-mark.mjs
           npm version ${{ needs.release.outputs.version }} --no-git-tag-version --allow-same-version
           npx electron-builder --publish never
         env:
@@ -144,6 +151,7 @@ jobs:
       - run: npm ci
       - run: npm run vendor
       - run: echo "window.SS_VERSION = '${{ needs.release.outputs.sver }}'; window.SS_BETA = '${{ needs.release.outputs.label }}'; window.SS_DOMAIN = '${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}';" > www/js/version.js
+      - run: node scripts/beta-mark.mjs
       - run: npx cap add ios && node scripts/patch-native.mjs
         env:
           # optional repo variable: links the app to the website for Apple Passwords (see README)
@@ -166,7 +174,7 @@ jobs:
         env:
           IOS_CERT_ZIP: ${{ secrets.IOS_CERT_ZIP }}
           IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
-        run: scripts/ios-sign.sh ios-build/Build/Products/Release-iphoneos/App.app "${{ needs.release.outputs.mver }}" "https://github.com/${{ github.repository }}/releases/download/${{ needs.release.outputs.tag }}/SpaceShip-Beta-iOS.ipa" "SpaceShip Beta" SpaceShip-Beta-iOS
+        run: scripts/ios-sign.sh ios-build/Build/Products/Release-iphoneos/App.app "${{ needs.release.outputs.mver }}" "https://github.com/${{ github.repository }}/releases/download/${{ needs.release.outputs.tag }}/SpaceShip-Beta-iOS.ipa" "SpaceShip Beta" SpaceShip-Beta-iOS .beta
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: '${{ needs.release.outputs.tag }}'

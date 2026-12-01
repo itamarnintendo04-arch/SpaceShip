@@ -292,7 +292,7 @@
   async function signInWithGoogle(intent) {
     Sfx.init();
     // apps: Google comes back to the website, which opens the app (SpaceShip Dev with ?app=dev)
-    const redirect = window.SSDesktop || NATIVE ? SS_CONFIG.OAUTH_SITE_REDIRECT + (window.SS_DEV ? '?app=dev' : '') : webRedirect();
+    const redirect = window.SSDesktop || NATIVE ? SS_CONFIG.OAUTH_SITE_REDIRECT + (window.SS_DEV ? '?app=dev' : window.SS_BETA ? '?app=beta' : '') : webRedirect();
     store.set('ss_g_intent', intent);
     toast(t('opening_google'));
     try {
@@ -2250,7 +2250,7 @@
     try {
       const u = new URL(url), code = (u.searchParams.get('code') || u.searchParams.get('gift') || '').trim().toUpperCase();
       if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return;
-      if (!/^com\.spaceship\.game(\.dev)?:\/\/gift/.test(url) && !u.searchParams.get('gift') && !(u.protocol === 'https:' && /^\/gift\b/.test(u.pathname))) return;
+      if (!/^com\.spaceship\.game(\.dev|\.beta)?:\/\/gift/.test(url) && !u.searchParams.get('gift') && !(u.protocol === 'https:' && /^\/gift\b/.test(u.pathname))) return;
       store.set('ss_pending_gift', code); setTimeout(claimLinkGift, 1500);
     } catch (e) { /* not a gift link */ }
   }
@@ -2293,9 +2293,9 @@
   }
   const onOpenUrl = url => {
     if (!url) return;
-    if (/^com\.spaceship\.game(\.dev)?:\/\/gift/.test(url) || /^https:\/\/[^/]+\/gift\b/.test(url)) giftFromUrl(url);
-    else if (/^com\.spaceship\.game(\.dev)?:\/\/club/.test(url) || /^https:\/\/[^/]+\/club\b/.test(url)) clubFromUrl(url);
-    else if (/^com\.spaceship\.game(\.dev)?:\/\/open/.test(url) || /^https:\/\/[^/]+\/open\b/.test(url)) openFromNotification(url);
+    if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/gift/.test(url) || /^https:\/\/[^/]+\/gift\b/.test(url)) giftFromUrl(url);
+    else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/club/.test(url) || /^https:\/\/[^/]+\/club\b/.test(url)) clubFromUrl(url);
+    else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/open/.test(url) || /^https:\/\/[^/]+\/open\b/.test(url)) openFromNotification(url);
     else if (/^(file|content):/i.test(url) && Cap.Filesystem) openKeyFileUrl(url);
   };
   if (Cap.App) {
