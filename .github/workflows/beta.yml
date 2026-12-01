@@ -7,6 +7,7 @@ name: Build SpaceShip Beta (public)
 # installs next to the regular game - on the regular server, with the same accounts.
 # Its version for the update check is 1.1.94.9NN: newer than 1.1.94, older than 1.1.95, so beta players are
 # asked to update when the real 1.1.95 comes out.
+# iPhone: signed with the IOS_BETA_CERT_ZIP secret (its own certificate, so it can sit next to the regular app), else IOS_CERT_ZIP.
 # Start it with [beta] in a commit message ([beta release-96] for another number), or Actions -> Run workflow.
 on:
   push:
