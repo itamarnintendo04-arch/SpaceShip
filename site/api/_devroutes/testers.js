@@ -13,7 +13,9 @@ module.exports = async (req, res) => {
       return send(200, { testers, players: (d && d.players) || [] });
     }
     const b = await readBody(req);
-    await rpc('dev_tester_set', { p_handle: String(b.handle || ''), p_on: !!b.on, p_by: s.l });
+    // {handle, role}: tester <-> manager (coupons, ships and one-time links; never who signs in)
+    if (b.role) await rpc('dev_tester_role', { p_handle: String(b.handle || ''), p_role: String(b.role) });
+    else await rpc('dev_tester_set', { p_handle: String(b.handle || ''), p_on: !!b.on, p_by: s.l });
     return send(200, { testers: await rpc('dev_testers_list') });
   } catch (e) { return send(400, { error: String(e.message).slice(0, 120) }); }
 };

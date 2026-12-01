@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   if (s) { tok = s.t; user = { login: s.l, avatar: s.a, role: 'admin' }; await saveService(s); }
   else {
     const t = await tester(req); if (!t) return send(401, { error: 'sign_in' });
-    tok = await serviceToken(); user = { login: t.l, name: t.n, role: 'tester' };
+    tok = await serviceToken(); user = { login: t.l, name: t.n, role: t.role === 'manager' ? 'manager' : 'tester' };
     if (!tok) return send(200, { user, builds: [], error: 'no_service' });
   }
   const r = await gh(`/repos/${REPO}/releases?per_page=50`, tok);

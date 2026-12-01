@@ -51,7 +51,7 @@ const SB_URL = 'https://unpzeskbzovolyqsqzna.supabase.co', SB_KEY = 'sb_publisha
 const devKey = () => process.env.SS_DEV_KEY || crypto.createHmac('sha256', process.env.GITHUB_CLIENT_SECRET || '').update('ss-dev-db-key').digest('base64url');
 // SpaceShip Dev has its own server: testers, their tokens and the newest dev build live there (its dev_keys has the same key hash)
 const DEV_URL = 'https://blbossglibbqqsbucqov.supabase.co', DEV_KEY = 'sb_publishable_f2U05M-tPoKxgiQPXo26pg_5HZzXDBU';
-const ON_DEV = ['dev_token_check', 'dev_testers_list', 'dev_tester_set', 'dev_set_latest'];
+const ON_DEV = ['dev_token_check', 'dev_testers_list', 'dev_tester_set', 'dev_tester_role', 'dev_set_latest'];
 async function rpc(fn, args, db) {
   const dev = db === 'dev' || (db !== 'main' && ON_DEV.includes(fn)), url = dev ? DEV_URL : SB_URL, key = dev ? DEV_KEY : SB_KEY;
   const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
@@ -81,9 +81,16 @@ const newTotpSecret = () => b32enc(crypto.randomBytes(20));
 const TCOOKIE = 'ss_devt';
 async function tester(req) {
   const s = open(cookies(req)[TCOOKIE] || ''); if (!s || s.k !== 'tester') return null;
-  try { const p = await rpc('dev_token_check', { p_token: s.tok }); return { l: p.handle, n: p.name, tok: s.tok }; } catch (e) { return null; }   // checked every time
+  try { const p = await rpc('dev_token_check', { p_token: s.tok }); return { l: p.handle, n: p.name, tok: s.tok, role: p.role || 'tester' }; } catch (e) { return null; }   // checked every time
+}
+// who may make coupons, ships and one-time links: an admin (GitHub + authenticator code) or a tester with the manager role.
+// A manager works with the saved admin GitHub sign-in (serviceToken) and can never change who signs in (testers, signing).
+async function staff(req) {
+  const s = await admin(req); if (s) return s;
+  const t = await tester(req); if (!t || t.role !== 'manager') return null;
+  return { l: '@' + t.l, t: await serviceToken(), manager: true };
 }
 // the builds are private drafts: testers' downloads go through an admin's GitHub sign-in, saved (encrypted) when an admin opens /dev
 const saveService = s => rpc('dev_service_set', { p_secret: seal({ t: s.t, l: s.l, e: Date.now() + 365 * 864e5 }), p_by: s.l }).catch(() => {});
 async function serviceToken() { try { const x = open(await rpc('dev_service_get')); return x && x.t; } catch (e) { return null; } }
-module.exports = { REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, pending, totp, totpOk, newTotpSecret, b32enc, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };
+module.exports = { REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, staff, pending, totp, totpOk, newTotpSecret, b32enc, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };
