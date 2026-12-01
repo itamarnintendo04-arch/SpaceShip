@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   sign:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[sign release-')
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[sign release-') || contains(github.event.head_commit.message, '[sign beta-'))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -26,21 +26,24 @@ jobs:
           MSG: ${{ github.event.head_commit.message }}
           IN: ${{ github.event.inputs.tag }}
         run: |
-          T="${IN:-$(printf '%s' "$MSG" | grep -oE '\[sign release-[0-9]+\]' | grep -oE 'release-[0-9]+' | head -1)}"
-          echo "tag=$T" >> "$GITHUB_OUTPUT"; echo "version=1.1.${T#release-}" >> "$GITHUB_OUTPUT"
+          T="${IN:-$(printf '%s' "$MSG" | grep -oE '\[sign (release|beta)-[0-9]+\]' | grep -oE '(release|beta)-[0-9]+' | head -1)}"
+          echo "tag=$T" >> "$GITHUB_OUTPUT"; echo "version=1.1.${T#*-}" >> "$GITHUB_OUTPUT"
+          # the public beta: its own names (and its own certificate, below)
+          case "$T" in beta-*) echo "name=SpaceShip-Beta-iOS" >> "$GITHUB_OUTPUT"; echo "title=SpaceShip Beta" >> "$GITHUB_OUTPUT"; echo "beta=1" >> "$GITHUB_OUTPUT";;
+                       *) echo "name=SpaceShip-iOS" >> "$GITHUB_OUTPUT"; echo "title=SpaceShip" >> "$GITHUB_OUTPUT";; esac
       - name: The certificate is set
-        env: { IOS_CERT_ZIP: '${{ secrets.IOS_CERT_ZIP }}' }
+        env: { IOS_CERT_ZIP: '${{ secrets.IOS_CERT_ZIP }}', IOS_BETA_CERT_ZIP: '${{ secrets.IOS_BETA_CERT_ZIP }}' }
         run: '[ -n "$IOS_CERT_ZIP" ] || { echo "::error::Add the IOS_CERT_ZIP secret first (see README)"; exit 1; }'
       - name: Download the unsigned app
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release download "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" -p 'SpaceShip-iOS-unsigned.ipa'
-          unzip -q SpaceShip-iOS-unsigned.ipa -d unsigned
+          gh release download "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" -p '${{ steps.tag.outputs.name }}-unsigned.ipa'
+          unzip -q '${{ steps.tag.outputs.name }}-unsigned.ipa' -d unsigned
       - name: Sign
         env:
-          IOS_CERT_ZIP: ${{ secrets.IOS_CERT_ZIP }}
-          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
-        run: scripts/ios-sign.sh unsigned/Payload/App.app "${{ steps.tag.outputs.version }}" "https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.tag }}/SpaceShip-iOS.ipa"
+          IOS_CERT_ZIP: ${{ steps.tag.outputs.beta && (secrets.IOS_BETA_CERT_ZIP || secrets.IOS_CERT_ZIP) || secrets.IOS_CERT_ZIP }}
+          IOS_CERT_PASSWORD: ${{ steps.tag.outputs.beta && (secrets.IOS_BETA_CERT_PASSWORD || secrets.IOS_CERT_PASSWORD) || secrets.IOS_CERT_PASSWORD }}
+        run: scripts/ios-sign.sh unsigned/Payload/App.app "${{ steps.tag.outputs.version }}" "https://github.com/${{ github.repository }}/releases/download/${{ steps.tag.outputs.tag }}/${{ steps.tag.outputs.name }}.ipa" "${{ steps.tag.outputs.title }}" "${{ steps.tag.outputs.name }}" "${{ steps.tag.outputs.beta && '.beta' || '' }}"
       - name: Add to the release
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release upload "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" SpaceShip-iOS.ipa SpaceShip-iOS.plist --clobber
+        run: gh release upload "${{ steps.tag.outputs.tag }}" -R "$GITHUB_REPOSITORY" '${{ steps.tag.outputs.name }}.ipa' '${{ steps.tag.outputs.name }}.plist' --clobber
