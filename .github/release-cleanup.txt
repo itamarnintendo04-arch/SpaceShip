@@ -2,3 +2,4 @@
 release-49
 release-50
 release-67
+beta-95
