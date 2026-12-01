@@ -1,5 +1,5 @@
 // /api/dev/files: the SpaceShip Dev builds (draft releases dev-N) for a signed-in admin, or a tester (dev token)
-const { REPO, admin, tester, saveService, serviceToken, gh, configured, rpc } = require('../_dev');
+const { REPO, admin, tester, saveService, serviceToken, gh, configured, rpc, devLog } = require('../_dev');
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
   const send = (st, o) => { res.statusCode = st; res.end(JSON.stringify(o)); };
@@ -12,6 +12,7 @@ module.exports = async (req, res) => {
     tok = await serviceToken(); user = { login: t.l, name: t.n, role: t.role === 'manager' ? 'manager' : 'tester' };
     if (!tok) return send(200, { user, builds: [], error: 'no_service' });
   }
+  devLog(user.role === 'admin' ? user.login : '@' + user.login, user.role, 'open');
   const r = await gh(`/repos/${REPO}/releases?per_page=50`, tok);
   const list = r.ok ? await r.json() : [];
   const builds = list.filter(d => /^dev-\d+$/.test(d.tag_name || '')).map(d => ({

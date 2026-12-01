@@ -9,8 +9,8 @@ module.exports = async (req, res) => {
   const s = await admin(req); if (!s) return send(401, { error: 'sign_in' });
   try {
     if (req.method === 'GET') {
-      const [testers, d] = await Promise.all([rpc('dev_testers_list'), rpc('dev_coupons', {}, 'dev')]);
-      return send(200, { testers, players: (d && d.players) || [] });
+      const [testers, d, activity] = await Promise.all([rpc('dev_testers_list'), rpc('dev_coupons', {}, 'dev'), rpc('dev_activity_list').catch(() => [])]);
+      return send(200, { testers, players: (d && d.players) || [], activity });
     }
     const b = await readBody(req);
     // {handle, role}: tester <-> manager (coupons, ships and one-time links; never who signs in)

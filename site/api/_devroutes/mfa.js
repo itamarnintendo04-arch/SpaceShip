@@ -2,7 +2,7 @@
 //   GET  -> { need: 'code' } or, the first time for this GitHub account, { need: 'setup', uri, secret } (the page shows the uri as a QR code)
 //   POST { code } -> checks it; right: the full sign-in cookie (7 days). 5 wrong codes: sign in with GitHub again.
 // The secret is kept on the server (dev_totp), encrypted with the website's key. To set up a new phone: delete the row of that login in dev_totp.
-const { COOKIE, seal, open, cookies, setCookie, pending, rpc, readBody, totpOk, newTotpSecret, configured } = require('../_dev');
+const { COOKIE, seal, open, cookies, setCookie, pending, rpc, readBody, totpOk, newTotpSecret, configured, devLog } = require('../_dev');
 const SETUP = 'ss_dev_mfa';
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
@@ -30,5 +30,6 @@ module.exports = async (req, res) => {
   }
   if (first) { try { await rpc('dev_totp_set', { p_login: s.l, p_secret: seal({ k: secret, e: Date.now() + 100 * 365 * 864e5 }) }); } catch (e) { return send(500, { error: 'server' }); } setCookie(res, SETUP, '', 0); }
   setCookie(res, COOKIE, seal({ t: s.t, l: s.l, a: s.a, m: true, e: Date.now() + 7 * 864e5 }), 7 * 86400);
+  await devLog(s.l, 'admin', 'sign_in');
   return send(200, { ok: true });
 };

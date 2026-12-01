@@ -77,6 +77,7 @@
   .rw2 { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
   .rw2 span { padding: 4px 10px; border-radius: 999px; background: rgba(5,2,26,.6); font-weight: 800; font-size: 13px; }
   .rw2 img { width: 34px; height: 34px; }
+  .acts { max-height: 360px; overflow: auto; } .act { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; } .act .ai { width: 22px; text-align: center; } .act > span:nth-child(2) { flex: 1; } .act .at { color: var(--dim, #8b8fc7); white-space: nowrap; }
   .cp .note { color: var(--muted); font-size: 14px; white-space: pre-wrap; margin: 4px 0; }
   .cp .meta { color: var(--dim); font-size: 12px; }
   .edit { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line2); }
@@ -138,6 +139,8 @@
     mfa_t: 'קוד אימות', mfa_s: 'הכניסו את הקוד בן 6 הספרות מאפליקציית האימות (Google Authenticator, 1Password…).', mfa_setup_t: 'חיבור אפליקציית אימות', mfa_setup_s: 'סרקו את הברקוד באפליקציית האימות (Google Authenticator, 1Password…), ואז הכניסו את הקוד בן 6 הספרות שמופיע בה. זה קורה רק בפעם הראשונה.', mfa_man: 'אי אפשר לסרוק? הכניסו את המפתח הזה ידנית:', mfa_go: 'אישור', mfa_bad: 'קוד שגוי. נשארו {n} ניסיונות.', mfa_many: 'יותר מדי ניסיונות. צריך להתחבר שוב עם GitHub.', mfa_exp: 'פג הזמן. רעננו את הדף כדי לקבל ברקוד חדש.', mfa_out: 'התחברות מחדש',
     gh: 'התחברות עם GitHub', denied: 'לחשבון {x} אין הרשאת מנהל בריפו.', error: 'ההתחברות נכשלה, נסו שוב.', setup: 'ההתחברות עם GitHub עוד לא הוגדרה באתר (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET ב-Vercel).',
     me: 'מחובר כ-{x}', out: 'התנתקות', none: 'אין עדיין גרסאות פיתוח.', newest: 'החדשה', loading: 'טוען…',
+    act_t: '📜 פעילות ב-/dev', no_act: 'עוד אין פעילות.', seen: 'נראה {x}', never_seen: 'עוד לא נכנס', now: 'עכשיו', m_ago: 'לפני {n} דק׳', h_ago: 'לפני {n} שע׳',
+    a_sign_in: 'נכנס', a_open: 'פתח את /dev', a_download: 'הוריד קובץ', a_coupon: 'יצר קופון', a_coupon_edit: 'שינה קופון', a_ship: 'יצר חללית', a_ship_on: 'החזיר חללית', a_ship_off: 'הוציא חללית', a_link: 'יצר קישור חד-פעמי',
     manager: 'מנהל', mk_manager: '⭐ להפוך למנהל', mk_tester: 'רק בודק', or: 'או', tk_t: 'בודק/ת? הכניסו את טוקן הפיתוח מהגדרות האפליקציה SpaceShip Dev.', tk_go: 'כניסה עם טוקן', tk_bad: 'הטוקן לא תקין או שלא אושרת כבודק/ת.', tester: 'בודק/ת', no_service: 'מנהל צריך להיכנס ל-/dev פעם אחת כדי שההורדות יעבדו.', testers: '🧪 בודקים (נכנסים עם טוקן)', testers_d: 'שחקנים של שרת הפיתוח שיכולים להיכנס לכאן עם טוקן הפיתוח שלהם ולהוריד גרסאות פיתוח (רק הורדות).', add_t: 'הוספה', remove_t: 'הסרה', no_token: 'עוד לא פתח/ה את הטוקן באפליקציה', has_token: 'יש טוקן ✓', pick_player: 'בחרו שחקן…',
     t_builds: '📦 גרסאות פיתוח', once: '🔗 קישור חד-פעמי', once_t: 'קישור חד-פעמי ל-{x}', once_d: 'עובד פעם אחת בלבד: הראשון שלוחץ "הורדה" מקבל את הקובץ, ואחר כך הקישור הופך לדף שגיאה. בתוקף ל-3 ימים.', copy: 'העתקה', copied: 'הועתק ✓', links: 'קישורים חד-פעמיים', l_used: 'נוצל {x}', l_open: 'פעיל עד {x}', l_exp: 'פג תוקף', lock_to: 'רק מהמכשיר של:', ver_pick: 'גרסה:', ver_latest: 'תמיד העדכנית ביותר', ver_this: 'בדיוק הגרסה שבחרתי', latest_tag: '🔄 תמיד העדכנית', once_hint: 'לחיצה על 🔗 ליד קובץ יוצרת לו קישור חד-פעמי.', lock_any: 'כל מכשיר', locked_to: '🔒 רק מהטלפון של @{x} ({m})', e_no_device: 'ל-@{x} אין מכשיר רשום במשחק', t_coupons: '🎁 קופונים', maker: 'קופון חדש', all: 'כל הקופונים', search: 'חיפוש קופון או שחקן…',
     code: 'קוד', random: 'אקראי', coins: 'מטבעות', gems: 'יהלומים', amt_hint: 'אפשר לכתוב 5K, 2M, 1B, 1T', note: 'הודעה לשחקן (לא חובה)', max: 'מספר מימושים (ריק = בלי הגבלה)',
@@ -162,6 +165,8 @@
     mfa_t: 'Verification code', mfa_s: 'Enter the 6-digit code from your authenticator app (Google Authenticator, 1Password...).', mfa_setup_t: 'Connect an authenticator app', mfa_setup_s: 'Scan the barcode with your authenticator app (Google Authenticator, 1Password...), then enter the 6-digit code it shows. This happens only the first time.', mfa_man: 'Can\'t scan? Enter this key by hand:', mfa_go: 'Confirm', mfa_bad: 'Wrong code. {n} tries left.', mfa_many: 'Too many tries. Sign in with GitHub again.', mfa_exp: 'Time ran out. Refresh the page for a new barcode.', mfa_out: 'Sign in again',
     gh: 'Sign in with GitHub', denied: 'The account {x} is not an admin of the repository.', error: 'Sign-in failed, please try again.', setup: 'GitHub sign-in is not set up on the website yet (GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET in Vercel).',
     me: 'Signed in as {x}', out: 'Sign out', none: 'No development builds yet.', newest: 'newest', loading: 'Loading…',
+    act_t: '📜 Activity on /dev', no_act: 'No activity yet.', seen: 'seen {x}', never_seen: 'not seen yet', now: 'now', m_ago: '{n} min ago', h_ago: '{n} h ago',
+    a_sign_in: 'signed in', a_open: 'opened /dev', a_download: 'downloaded a file', a_coupon: 'made a coupon', a_coupon_edit: 'changed a coupon', a_ship: 'made a ship', a_ship_on: 'brought back a ship', a_ship_off: 'took out a ship', a_link: 'made a one-time link',
     manager: 'manager', mk_manager: '⭐ Make manager', mk_tester: 'Tester only', or: 'or', tk_t: 'A tester? Enter the dev token from the SpaceShip Dev app (Settings).', tk_go: 'Sign in with token', tk_bad: 'The token is wrong, or you were not added as a tester.', tester: 'tester', no_service: 'An admin needs to open /dev once for downloads to work.', testers: '🧪 Testers (sign in with a token)', testers_d: 'Players of the dev server who can sign in here with their dev token and download dev builds (downloads only).', add_t: 'Add', remove_t: 'Remove', no_token: 'has not opened the token in the app yet', has_token: 'has a token ✓', pick_player: 'Choose a player…',
     t_builds: '📦 Dev builds', once: '🔗 One-time link', once_t: 'One-time link for {x}', once_d: 'Works only once: the first person who presses Download gets the file, then the link becomes an error page. Valid for 3 days.', copy: 'Copy', copied: 'Copied ✓', links: 'One-time links', l_used: 'Used {x}', l_open: 'Active until {x}', l_exp: 'Expired', lock_to: 'Only from the device of:', ver_pick: 'Version:', ver_latest: 'Always the newest', ver_this: 'Exactly the one I pick', latest_tag: '🔄 always newest', once_hint: 'Press 🔗 next to a file to make a one-time link for it.', lock_any: 'Any device', locked_to: '🔒 Only from @{x}\'s phone ({m})', e_no_device: '@{x} has no device registered in the game', t_coupons: '🎁 Coupons', maker: 'New coupon', all: 'All coupons', search: 'Search a coupon or a player…',
     code: 'Code', random: 'Random', coins: 'Coins', gems: 'Diamonds', amt_hint: 'You can write 5K, 2M, 1B, 1T', note: 'Message to the player (optional)', max: 'Number of uses (empty = no limit)',
@@ -222,7 +227,7 @@
     }).join('') + (isAdmin ? '<h3 id="links-t" style="margin:22px 0 8px"></h3><div id="links"></div>' : '') : '<p>' + T.none + '</p>') +
       (isOwner ? '<h3 style="margin:22px 0 4px">' + T.testers + '</h3><div class="hint" style="margin-bottom:8px">' + T.testers_d + '</div><div id="testers"></div>' +
         '<div style="display:flex;gap:8px;margin-top:8px"><select class="in" id="t-add" style="margin:0;flex:1"></select><button class="sm" id="t-add-go">' + T.add_t + '</button></div>' +
-        '<div id="sign"></div>' : '');
+        '<h3 style="margin:22px 0 8px">' + T.act_t + '</h3><div id="activity" class="acts"></div><div id="sign"></div>' : '');
     if (isAdmin) { loadLinks(); loadLockPlayers(); if (isOwner) { loadTesters(); drawSign(); } tab(startTab); } else tab('builds');
   }).catch(function () { gate(T.error); });
 
@@ -297,7 +302,7 @@
   }
   function drawTesters(list) {
     $('testers').innerHTML = list.length ? list.map(function (t) {
-      return '<div class="build tester-row"><span><b>' + esc(t.name) + '</b> <small dir="ltr" style="color:var(--dim)">@' + esc(t.handle) + '</small><br><small style="color:var(--dim)">' + (t.has_token ? T.has_token : T.no_token) + '</small></span>' +
+      return '<div class="build tester-row"><span><b>' + esc(t.name) + '</b> <small dir="ltr" style="color:var(--dim)">@' + esc(t.handle) + '</small><br><small style="color:var(--dim)">' + (t.has_token ? T.has_token : T.no_token) + ' · ' + (t.last_seen ? tr('seen', { x: ago(t.last_seen) }) : T.never_seen) + '</small></span>' +
         '<span style="display:flex;gap:6px">' + (t.role === 'manager' ? '<span class="badge2 gift">⭐ ' + T.manager + '</span>' : '') +
         '<button class="sm" data-trole="' + esc(t.handle) + '" data-to="' + (t.role === 'manager' ? 'tester' : 'manager') + '">' + (t.role === 'manager' ? T.mk_tester : T.mk_manager) + '</button>' +
         '<button class="sm red" data-trm="' + esc(t.handle) + '">' + T.remove_t + '</button></span></div>'; }).join('') : '';
@@ -313,8 +318,22 @@
     var b = ev.target.closest('[data-trole]'); if (!b) return; b.disabled = true;
     testersApi('POST', { handle: b.dataset.trole, role: b.dataset.to }).then(function (d) { drawTesters(d.testers || []); }).catch(function (e) { alert(errMsg(e.message)); b.disabled = false; });
   });
+  function ago(at) {
+    var m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60000));
+    if (m < 1) return T.now; if (m < 60) return tr('m_ago', { n: m }); if (m < 1440) return tr('h_ago', { n: Math.round(m / 60) });
+    return new Date(at).toLocaleString(he ? 'he' : 'en', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  // what happened on /dev: sign-ins, opening it, downloads, coupons, ships and one-time links (admins only)
+  function drawActivity(list) {
+    var el = $('activity'); if (!el) return;
+    var icon = { sign_in: '🔑', open: '👀', download: '⬇️', coupon: '🎁', coupon_edit: '✏️', ship: '🚀', ship_on: '🚀', ship_off: '🚫', link: '🔗' };
+    el.innerHTML = list.length ? list.map(function (a) {
+      return '<div class="act"><span class="ai">' + (icon[a.action] || '•') + '</span><span><b dir="ltr">' + esc(a.who) + '</b>' + (a.role === 'manager' ? ' ⭐' : '') +
+        ' · ' + esc(T['a_' + a.action] || a.action) + (a.detail ? ' <small dir="auto" style="color:var(--dim)">' + esc(a.detail) + '</small>' : '') + '</span><small class="at">' + ago(a.at) + '</small></div>';
+    }).join('') : '<p class="hint">' + T.no_act + '</p>';
+  }
   function loadTesters() {
-    testersApi('GET').then(function (d) { devPlayers = d.players || []; drawTesters(d.testers || []); }).catch(function () {});
+    testersApi('GET').then(function (d) { devPlayers = d.players || []; drawTesters(d.testers || []); drawActivity(d.activity || []); }).catch(function () {});
   }
   document.addEventListener('click', function (ev) {
     if (ev.target.id === 't-add-go') { var h = $('t-add').value; if (!h) return; testersApi('POST', { handle: h, on: true }).then(function (d) { drawTesters(d.testers); }); }

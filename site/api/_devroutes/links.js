@@ -4,7 +4,7 @@
 //   player (optional): only a phone of the model that player uses in the game can download
 // The admin's GitHub token goes into the link's row encrypted with the website's key (needed to fetch a private draft file later).
 const crypto = require('crypto');
-const { staff, configured, rpc, readBody, seal, origin } = require('../_dev');
+const { staff, configured, rpc, readBody, seal, origin, devLog, roleOf } = require('../_dev');
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
   const send = (st, o) => { res.statusCode = st; res.end(JSON.stringify(o)); };
@@ -19,6 +19,7 @@ module.exports = async (req, res) => {
     const hours = Math.max(1, Math.min(336, +b.hours || 72));
     const made = await rpc('dev_link_create', { p: { id, asset: String(b.asset || ''), name: String(b.name || 'file'), size: String(+b.size || ''), tag: String(b.tag || ''),
       hours, by: s.l, player: String(b.player || ''), latest: b.latest !== false, secret: seal({ t: s.t, a: String(b.asset), e: Date.now() + hours * 3600e3 + 600e3 }) } });
+    await devLog(s.l, roleOf(s), 'link', `${b.name || 'file'}${b.player ? ' → @' + b.player : ''}`);
     return send(200, { id, url: origin(req) + '/get/' + id, player: made.player, models: made.models, latest: made.latest });
   } catch (e) { return send(400, { error: String(e.message).slice(0, 120) }); }
 };
