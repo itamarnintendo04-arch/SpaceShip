@@ -172,8 +172,9 @@ jobs:
       # signed copy + install link (itms-services://), only when the certificate secrets are set (see README)
       - name: Sign IPA
         env:
-          IOS_CERT_ZIP: ${{ secrets.IOS_CERT_ZIP }}
-          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          # its own certificate (IOS_BETA_CERT_ZIP) if there is one, so it can sit next to the regular app; else the regular one
+          IOS_CERT_ZIP: ${{ secrets.IOS_BETA_CERT_ZIP || secrets.IOS_CERT_ZIP }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_BETA_CERT_PASSWORD || secrets.IOS_CERT_PASSWORD }}
         run: scripts/ios-sign.sh ios-build/Build/Products/Release-iphoneos/App.app "${{ needs.release.outputs.mver }}" "https://github.com/${{ github.repository }}/releases/download/${{ needs.release.outputs.tag }}/SpaceShip-Beta-iOS.ipa" "SpaceShip Beta" SpaceShip-Beta-iOS .beta
       - uses: softprops/action-gh-release@v2
         with:

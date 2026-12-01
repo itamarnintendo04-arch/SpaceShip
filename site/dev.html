@@ -145,6 +145,7 @@
     d_name: 'שם החללית', shape: 'צורה', c_body: 'גוף', c_accent: 'צבע משני', c_glow: 'זוהר', aura: 'הילה', fx: 'אפקט', gun: 'סוג ירייה', mirror: 'מראה (סטיקרים בשני הצדדים)', none_o: 'בלי',
     stickers: 'סטיקרים (עד 10)', add_st: '+ סטיקר', st_text: 'טקסט', x: 'ימינה/שמאלה', y: 'למעלה/למטה', size: 'גודל', rot: 'סיבוב', del: 'מחיקה',
     offer: 'הצעה מהחנות (לא חובה)', offer_hint: 'אחרי המימוש השחקן רואה הצעה עם כפתור שפותח את החנות ומסמן את הפריט.', o_none: 'בלי הצעה', o_shop: 'החנות', o_up: 'השדרוגים', o_upx: 'שדרוג: {x}', o_ship: 'חללית: {x}', e_bad_offer: 'הצעה לא תקינה',
+    sg_main: 'לגרסה הרגילה', sg_beta: 'לגרסת הבטא',
     sg_t: '🔏 חתימה אוטומטית ל-iPhone', sg_d: 'בוחרים את ה-zip של התעודה (‎.p12, ‎.mobileprovision ו-password.txt). הקובץ לא נשלח לשום מקום: הדף רק הופך אותו לטקסט, ואתם מדביקים אותו כ-Secret ב-GitHub. מאז כל גרסה נחתמת לבד ומקבלת קישור התקנה.', sg_pick: 'בחירת ה-zip', sg_ok: 'נמצא', sg_miss: 'חסר', sg_s1: '1. העתקת השם', sg_s2: '2. העתקת התוכן', sg_s3: '3. פתיחת GitHub ← New secret', sg_steps: 'ב-GitHub: מדביקים את השם ב-Name ואת התוכן ב-Secret, ולוחצים Add secret.', sg_big: 'הקובץ גדול מדי ל-Secret (עד 48KB אחרי ההמרה).', sg_notzip: 'זה לא קובץ zip.',
     t_ships: '🚀 חלליות', sm_t: 'חללית חדשה בשרת', sm_d: 'החללית נכנסת לרשימת החלליות של השרת, וכל המשחקים מקבלים אותה עם החנות.', sm_server: 'שרת', sm_main: 'הרגיל (כל השחקנים)', sm_dev: 'הפיתוח (SpaceShip Dev)',
     sm_name_en: 'שם באנגלית', sm_name_he: 'שם בעברית', sm_desc: 'תיאור קצר (לא חובה)', sm_stats: 'ירייה', sm_rate: 'קצב', sm_dmg: 'נזק', sm_side: 'יריות צד', sm_pierce: 'חודרת',
@@ -168,6 +169,7 @@
     d_name: 'Ship name', shape: 'Shape', c_body: 'Body', c_accent: 'Accent', c_glow: 'Glow', aura: 'Aura', fx: 'Effect', gun: 'Shot', mirror: 'Mirror (stickers on both sides)', none_o: 'None',
     stickers: 'Stickers (up to 10)', add_st: '+ Sticker', st_text: 'Text', x: 'Left/right', y: 'Up/down', size: 'Size', rot: 'Rotate', del: 'Remove',
     offer: 'Shop offer (optional)', offer_hint: 'After redeeming, the player sees an offer with a button that opens the shop on that item.', o_none: 'No offer', o_shop: 'The shop', o_up: 'The upgrades', o_upx: 'Upgrade: {x}', o_ship: 'Ship: {x}', e_bad_offer: 'Bad offer',
+    sg_main: 'For the regular app', sg_beta: 'For the beta app',
     sg_t: '🔏 Automatic iPhone signing', sg_d: 'Pick the certificate zip (.p12, .mobileprovision and password.txt). The file is not sent anywhere: this page only turns it into text, which you paste as a GitHub secret. From then on every release is signed and gets an install link.', sg_pick: 'Pick the zip', sg_ok: 'found', sg_miss: 'missing', sg_s1: '1. Copy the name', sg_s2: '2. Copy the content', sg_s3: '3. Open GitHub → New secret', sg_steps: 'On GitHub: paste the name in Name and the content in Secret, then press Add secret.', sg_big: 'The file is too big for a secret (48KB max after converting).', sg_notzip: 'This is not a zip file.',
     t_ships: '🚀 Ships', sm_t: 'New ship on the server', sm_d: 'The ship goes into the server\'s ship list, and every game gets it with the shop.', sm_server: 'Server', sm_main: 'Regular (all players)', sm_dev: 'Dev (SpaceShip Dev)',
     sm_name_en: 'Name in English', sm_name_he: 'Name in Hebrew', sm_desc: 'Short description (optional)', sm_stats: 'Shot', sm_rate: 'Rate', sm_dmg: 'Damage', sm_side: 'Side shots', sm_pierce: 'Pierces',
@@ -280,12 +282,15 @@
         var copyBtn = function (id, label) { return '<button class="sm" id="' + id + '" style="margin:4px 4px 0 0">' + label + '</button>'; };
         out.innerHTML = '<div class="hint">' + has.join('<br>') + '<br>' + esc(f.name) + ' · ' + Math.round(b64.length / 1024) + 'KB</div>' +
           (b64.length > 48000 ? '<p class="err">' + T.sg_big + '</p>' :
-          '<div style="margin-top:8px">' + copyBtn('sg-c1', T.sg_s1 + ': IOS_CERT_ZIP') + copyBtn('sg-c2', T.sg_s2) +
+          '<div style="margin-top:8px">' + '<div style="margin:4px 0"><label><input type="radio" name="sg-which" value="IOS_CERT_ZIP" checked> ' + T.sg_main + '</label> &nbsp; <label><input type="radio" name="sg-which" value="IOS_BETA_CERT_ZIP"> ' + T.sg_beta + '</label></div>' + copyBtn('sg-c1', T.sg_s1) + copyBtn('sg-c2', T.sg_s2) +
           '<a class="sm" style="display:inline-block;margin-top:4px;text-decoration:none" target="_blank" rel="noopener" href="https://github.com/itamarnintendo04-arch/SpaceShip/settings/secrets/actions/new">' + T.sg_s3 + '</a></div><div class="hint" style="margin-top:6px">' + T.sg_steps + '</div>');
         var cp = function (id, text) { var b = $(id); if (!b) return; var l = b.textContent; b.onclick = function () {
           (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(function () { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); })
             .then(function () { b.textContent = T.copied; setTimeout(function () { b.textContent = l; }, 2000); }); }; };
         cp('sg-c1', 'IOS_CERT_ZIP'); cp('sg-c2', b64);
+        var c1 = $('sg-c1'); if (c1) { var nm = function () { var r = out.querySelector('input[name=sg-which]:checked'); return r ? r.value : 'IOS_CERT_ZIP'; };
+          c1.textContent = T.sg_s1 + ': ' + nm(); out.querySelectorAll('input[name=sg-which]').forEach(function (r) { r.onchange = function () { c1.textContent = T.sg_s1 + ': ' + nm(); }; });
+          c1.onclick = function () { var v = nm(); (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(function () {}).then(function () { c1.textContent = T.copied; setTimeout(function () { c1.textContent = T.sg_s1 + ': ' + nm(); }, 2000); }); }; }
       };
       rd.readAsArrayBuffer(f);
     };
