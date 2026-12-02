@@ -343,7 +343,29 @@
   $('#r-google').addEventListener('click', () => signInWithGoogle('login'));
 
   // ---------- existing account: saved login key, @ + token, or @ + email code ----------
-  function finishLogin(r, extra) {
+  // SpaceShip Dev: every new sign-in needs the account's exact @handle typed in (the saved accounts of this device don't)
+  function finishLogin(r, extra, opts) {
+    if (window.SS_DEV && !(opts && opts.handleOk)) return devAskHandle(r.handle, () => doFinishLogin(r, extra));
+    doFinishLogin(r, extra);
+  }
+  const sameHandle = (a, b) => String(a || '').trim().replace(/^@+/, '').toLowerCase() === String(b || '').trim().replace(/^@+/, '').toLowerCase() && !!String(b || '').trim();
+  function devAskHandle(handle, done) {
+    let tries = 0;
+    modal(`<div style="font-size:40px">🔐</div><h2>${t('dev_at_title')}</h2><p class="muted small">${t('dev_at_body')}</p>
+      <input id="da-h" dir="ltr" placeholder="@handle" autocapitalize="off" autocomplete="username" spellcheck="false">
+      <div class="status" id="da-st"></div>
+      <button class="btn primary" id="da-go">${t('login')}</button><button class="btn ghost" id="da-x">${t('cancel')}</button>`, m => {
+      const inp = m.querySelector('#da-h'), st = m.querySelector('#da-st');
+      m.querySelector('#da-x').onclick = closeModal; setTimeout(() => inp.focus(), 100);
+      const go = () => {
+        if (sameHandle(handle, inp.value)) { closeModal(); return done(); }
+        tries++; st.className = 'status err'; st.textContent = t('dev_at_wrong');
+        if (tries >= 3) setTimeout(closeModal, 1200);   // three wrong tries: start the sign-in again
+      };
+      m.querySelector('#da-go').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    });
+  }
+  function doFinishLogin(r, extra) {
     user = Object.assign({ id: r.id, secret: r.secret, handle: r.handle, name: r.name, avatar: r.avatar, friend_code: r.friend_code,
       email: r.email || null, has_token: !!r.has_token, data: Object.assign(defData(), r.data || {}) }, extra || {});
     store.set('ss_user', user); rememberAccount(user); Net.stopPresence(); afterLogin();
@@ -364,7 +386,7 @@
     const b = e.target.closest('[data-acc]'); if (!b) return;
     const a = savedAccounts().find(x => x.id === b.dataset.acc); const st = $('#l-status');
     st.className = 'status'; st.textContent = t('connecting');
-    try { const r = await Net.login(a.id, a.secret); finishLogin(Object.assign(r, { secret: a.secret })); }
+    try { const r = await Net.login(a.id, a.secret); finishLogin(Object.assign(r, { secret: a.secret }), null, { handleOk: true }); }
     catch (er) {
       st.className = 'status err'; st.textContent = errText(er);
       if (String(er.message).includes('unauthorized')) { store.set('ss_accounts', savedAccounts().filter(x => x.id !== a.id)); renderSaved(); }
@@ -673,7 +695,26 @@
   // signing out removes the account from this device: its saved login key and its local data
   function signOut() {
     if (DEMO) return demoFull('');
+    if (window.SS_DEV && user && !user.offline) return devSignOut();
     if (!confirm(t('confirm_signout_del'))) return;
+    doSignOut();
+  }
+  // SpaceShip Dev: before signing out, the login key is shown to copy (needed to sign in again, with the exact @handle)
+  function devSignOut() {
+    const key = makeKey(user);
+    modal(`<div style="font-size:40px">🔑</div><h2>${t('dev_out_title')}</h2><p class="muted small">${t('dev_out_body')}</p>
+      <p class="muted small" dir="ltr">@${esc(user.handle)}</p>
+      <div class="row"><input id="do-key" readonly dir="ltr" value="${esc(key)}" style="flex:1;font-family:ui-monospace,monospace"><button class="chip" id="do-copy">${t('copy')}</button></div>
+      <button class="btn small" id="do-file">📄 ${t('pw_save_file')}</button>
+      <button class="btn danger" id="do-go" disabled>${t('sign_out')}</button><button class="btn ghost" id="do-x">${t('cancel')}</button>`, m => {
+      const go = m.querySelector('#do-go'), ready = () => { go.disabled = false; };
+      m.querySelector('#do-x').onclick = closeModal;
+      m.querySelector('#do-copy').onclick = () => { copy(key); ready(); };
+      m.querySelector('#do-file').onclick = () => { saveKeyFile(); ready(); };
+      go.onclick = () => { closeModal(); doSignOut(); };
+    });
+  }
+  function doSignOut() {
     const id = user.id;
     flushSave(); Net.stopPresence();
     store.set('ss_accounts', savedAccounts().filter(a => a.id !== id));
@@ -796,8 +837,11 @@
         }
         const k = readKey(inp.value);
         if (!k) { st.className = 'status err'; st.textContent = t('key_bad'); return; }
+        // SpaceShip Dev: the exact @handle of the key's account is required
+        const typed = m.querySelector('#k-user').value;
+        if (window.SS_DEV && !sameHandle(k.h, typed)) { st.className = 'status err'; st.textContent = t(String(typed).trim() ? 'dev_at_wrong' : 'dev_at_need'); return; }
         go.disabled = true; st.className = 'status'; st.textContent = t('connecting');
-        try { const r = await Net.login(k.i, k.s); closeModal(); finishLogin(Object.assign(r, { secret: k.s })); }
+        try { const r = await Net.login(k.i, k.s); closeModal(); finishLogin(Object.assign(r, { secret: k.s }), null, { handleOk: !!window.SS_DEV }); }
         catch (er) { go.disabled = false; st.className = 'status err'; st.textContent = String(er.message).includes('unauthorized') ? t('key_bad') : errText(er); }
       };
     });
