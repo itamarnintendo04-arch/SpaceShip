@@ -90,10 +90,31 @@ async function staff(req) {
   const t = await tester(req); if (!t || t.role !== 'manager') return null;
   return { l: '@' + t.l, t: await serviceToken(), manager: true };
 }
+// every release (newest first), plus dev builds GitHub has not put in its list yet
+async function devReleases(tok) {
+  const r = await gh(`/repos/${REPO}/releases?per_page=50`, tok);
+  const list = r.ok ? await r.json() : [];
+  // GitHub sometimes leaves a new draft out of the release list for a long time ("not yet discoverable"): find the dev builds
+  // that finished after the newest listed one through their build log (the release job prints the release's id)
+  try {
+    const top = Math.max(0, ...list.map(d => +((/^dev-(\d+)$/.exec(d.tag_name || '') || [])[1] || 0)));
+    const rr = await gh(`/repos/${REPO}/actions/workflows/dev.yml/runs?per_page=8`, tok);
+    const runs = rr.ok ? ((await rr.json()).workflow_runs || []).filter(x => x.run_number > top && x.conclusion === 'success') : [];
+    for (const run of runs.slice(0, 3)) {
+      const jr = await gh(`/repos/${REPO}/actions/runs/${run.id}/jobs`, tok); if (!jr.ok) continue;
+      const job = ((await jr.json()).jobs || []).find(j => j.name === 'release' && j.conclusion === 'success'); if (!job) continue;
+      const lg = await gh(`/repos/${REPO}/actions/jobs/${job.id}/logs`, tok); if (!lg.ok) continue;
+      const m = /Release (\d{6,}) is not yet discoverable|Continuing with newly created release (\d{6,})/.exec(await lg.text()); if (!m) continue;
+      const one = await gh(`/repos/${REPO}/releases/${m[1] || m[2]}`, tok);
+      if (one.ok) { const d = await one.json(); if (!list.some(x => x.id === d.id)) list.push(d); }
+    }
+  } catch (e) { /* the list is enough */ }
+  return list;
+}
 // the /dev activity log (dev server, dev_activity): who signed in or opened /dev, and what they made. Never fails the request.
 const devLog = (who, role, action, detail) => rpc('dev_log', { p_who: String(who || '?'), p_role: String(role || ''), p_action: action, p_detail: detail == null ? null : String(detail) }).catch(() => {});
 const roleOf = s => s && s.manager ? 'manager' : 'admin';
 // the builds are private drafts: testers' downloads go through an admin's GitHub sign-in, saved (encrypted) when an admin opens /dev
 const saveService = s => rpc('dev_service_set', { p_secret: seal({ t: s.t, l: s.l, e: Date.now() + 365 * 864e5 }), p_by: s.l }).catch(() => {});
 async function serviceToken() { try { const x = open(await rpc('dev_service_get')); return x && x.t; } catch (e) { return null; } }
-module.exports = { devLog, roleOf, REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, staff, pending, totp, totpOk, newTotpSecret, b32enc, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };
+module.exports = { devReleases, devLog, roleOf, REPO, COOKIE, TCOOKIE, seal, open, cookies, setCookie, gh, admin, staff, pending, totp, totpOk, newTotpSecret, b32enc, tester, saveService, serviceToken, origin, configured, rpc, devKey, readBody };

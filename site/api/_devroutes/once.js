@@ -2,7 +2,7 @@
 //   GET  ?id=   -> what the page shows: ok / used / expired / missing, the file name and size (does not use the link)
 //   POST {id, model} -> (a locked link: only from the player's phone model) uses the link up (only the first press wins) and returns GitHub's short-lived download address
 // A link preview (chat apps open links to show a card) only does GET, so it never uses the link up.
-const { REPO, configured, rpc, readBody, open, seal, gh, origin } = require('../_dev');
+const { REPO, configured, rpc, readBody, open, seal, gh, origin, devReleases } = require('../_dev');
 const KINDS = [/unsigned.*\.ipa$/i, /^(?!.*unsigned).*\.ipa$/i, /\.apk$/i, /setup.*\.exe$/i, /portable.*\.exe$/i, /\.dmg$/i, /\.appimage$/i];
 module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
@@ -21,8 +21,8 @@ module.exports = async (req, res) => {
     catch (e) { return /wrong_device/.test(e.message) ? send(403, { state: 'wrong_device' }) : send(410, { state: 'used' }); }
     const s = open(l.secret);
     let asset = l.asset, name = l.name, builds = null;
-    const listBuilds = async () => { const rl = await gh(`/repos/${REPO}/releases?per_page=50`, s.t);
-      return rl.ok ? (await rl.json()).filter(d => /^dev-\d+$/.test(d.tag_name || '')).sort((a, b) => +b.tag_name.slice(4) - +a.tag_name.slice(4)) : []; };
+    const listBuilds = async () => { const all = await devReleases(s.t);
+      return (all).filter(d => /^dev-\d+$/.test(d.tag_name || '')).sort((a, b) => +b.tag_name.slice(4) - +a.tag_name.slice(4)); };
     // "always the newest": the same kind of file (Android, iPhone, Windows...) from the newest dev-N build
     if (s && l.latest) {
       const kind = KINDS.find(k => k.test(l.name));
