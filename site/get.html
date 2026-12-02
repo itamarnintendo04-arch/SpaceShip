@@ -81,6 +81,7 @@
     var b = $('go'); b.disabled = true; b.textContent = T.going;
     phoneModel().then(function (model) { return fetch('/api/dev/once', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, model: model }) }); })
       .then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {
+        if (x[0] === 200 && x[1].install) { view('done'); location.href = x[1].install; return; }   // the signed iPhone app: install it
         if (x[0] === 200 && x[1].url) { view('done'); location.href = x[1].url; return; }
         if (x[0] === 410) return err('used');
         if (x[0] === 403 && x[1].state === 'wrong_device') { b.disabled = false; b.textContent = T.go; return err('wrong_device'); }

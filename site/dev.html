@@ -150,6 +150,7 @@
     d_name: 'שם החללית', shape: 'צורה', c_body: 'גוף', c_accent: 'צבע משני', c_glow: 'זוהר', aura: 'הילה', fx: 'אפקט', gun: 'סוג ירייה', mirror: 'מראה (סטיקרים בשני הצדדים)', none_o: 'בלי',
     stickers: 'סטיקרים (עד 10)', add_st: '+ סטיקר', st_text: 'טקסט', x: 'ימינה/שמאלה', y: 'למעלה/למטה', size: 'גודל', rot: 'סיבוב', del: 'מחיקה',
     offer: 'הצעה מהחנות (לא חובה)', offer_hint: 'אחרי המימוש השחקן רואה הצעה עם כפתור שפותח את החנות ומסמן את הפריט.', o_none: 'בלי הצעה', o_shop: 'החנות', o_up: 'השדרוגים', o_upx: 'שדרוג: {x}', o_ship: 'חללית: {x}', e_bad_offer: 'הצעה לא תקינה',
+    ios_inst: 'התקנה', ios_only: 'ההתקנה עובדת רק מ-Safari ב-iPhone או ב-iPad.', ios_ask: 'ב-iPhone יופיע "להתקין את SpaceShip Dev?" – לוחצים התקנה. אם האפליקציה לא נפתחת: הגדרות ← כללי ← VPN וניהול מכשירים ← לאשר את המפתח.',
     sg_main: 'לגרסה הרגילה', sg_beta: 'לגרסת הבטא',
     sg_t: '🔏 חתימה אוטומטית ל-iPhone', sg_d: 'בוחרים את ה-zip של התעודה (‎.p12, ‎.mobileprovision ו-password.txt). הקובץ לא נשלח לשום מקום: הדף רק הופך אותו לטקסט, ואתם מדביקים אותו כ-Secret ב-GitHub. מאז כל גרסה נחתמת לבד ומקבלת קישור התקנה.', sg_pick: 'בחירת ה-zip', sg_ok: 'נמצא', sg_miss: 'חסר', sg_s1: '1. העתקת השם', sg_s2: '2. העתקת התוכן', sg_s3: '3. פתיחת GitHub ← New secret', sg_steps: 'ב-GitHub: מדביקים את השם ב-Name ואת התוכן ב-Secret, ולוחצים Add secret.', sg_big: 'הקובץ גדול מדי ל-Secret (עד 48KB אחרי ההמרה).', sg_notzip: 'זה לא קובץ zip.',
     t_ships: '🚀 חלליות', sm_t: 'חללית חדשה בשרת', sm_d: 'החללית נכנסת לרשימת החלליות של השרת, וכל המשחקים מקבלים אותה עם החנות.', sm_server: 'שרת', sm_main: 'הרגיל (כל השחקנים)', sm_dev: 'הפיתוח (SpaceShip Dev)',
@@ -178,6 +179,7 @@
     d_name: 'Ship name', shape: 'Shape', c_body: 'Body', c_accent: 'Accent', c_glow: 'Glow', aura: 'Aura', fx: 'Effect', gun: 'Shot', mirror: 'Mirror (stickers on both sides)', none_o: 'None',
     stickers: 'Stickers (up to 10)', add_st: '+ Sticker', st_text: 'Text', x: 'Left/right', y: 'Up/down', size: 'Size', rot: 'Rotate', del: 'Remove',
     offer: 'Shop offer (optional)', offer_hint: 'After redeeming, the player sees an offer with a button that opens the shop on that item.', o_none: 'No offer', o_shop: 'The shop', o_up: 'The upgrades', o_upx: 'Upgrade: {x}', o_ship: 'Ship: {x}', e_bad_offer: 'Bad offer',
+    ios_inst: 'Install', ios_only: 'Installing works only from Safari on an iPhone or iPad.', ios_ask: 'The iPhone asks "Install SpaceShip Dev?" – press Install. If the app won\'t open: Settings → General → VPN & Device Management → trust the developer.',
     sg_main: 'For the regular app', sg_beta: 'For the beta app',
     sg_t: '🔏 Automatic iPhone signing', sg_d: 'Pick the certificate zip (.p12, .mobileprovision and password.txt). The file is not sent anywhere: this page only turns it into text, which you paste as a GitHub secret. From then on every release is signed and gets an install link.', sg_pick: 'Pick the zip', sg_ok: 'found', sg_miss: 'missing', sg_s1: '1. Copy the name', sg_s2: '2. Copy the content', sg_s3: '3. Open GitHub → New secret', sg_steps: 'On GitHub: paste the name in Name and the content in Secret, then press Add secret.', sg_big: 'The file is too big for a secret (48KB max after converting).', sg_notzip: 'This is not a zip file.',
     t_ships: '🚀 Ships', sm_t: 'New ship on the server', sm_d: 'The ship goes into the server\'s ship list, and every game gets it with the shop.', sm_server: 'Server', sm_main: 'Regular (all players)', sm_dev: 'Dev (SpaceShip Dev)',
@@ -211,7 +213,7 @@
   else if (q.get('setup')) gate(T.setup);
   var startTab = location.pathname.indexOf('/coupons') > 0 || location.hash === '#coupons' ? 'coupons' : location.hash === '#ships' ? 'ships' : 'builds';
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
-  var KIND = [[/\.ipa$/i, 'iPhone'], [/\.apk$/i, 'Android'], [/setup.*\.exe$/i, 'Windows'], [/portable.*\.exe$/i, 'Windows Portable'], [/\.dmg$/i, 'macOS'], [/\.appimage$/i, 'Linux']];
+  var KIND = [[/unsigned.*\.ipa$/i, 'iPhone (Sideloadly)'], [/\.ipa$/i, 'iPhone ✍️'], [/\.apk$/i, 'Android'], [/setup.*\.exe$/i, 'Windows'], [/portable.*\.exe$/i, 'Windows Portable'], [/\.dmg$/i, 'macOS'], [/\.appimage$/i, 'Linux']];
   var kind = function (n) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(n)) return KIND[i][1]; return n; };
   var mb = function (b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; };
   if ($('gate').hidden) fetch('/api/dev/files', { credentials: 'same-origin' }).then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {
@@ -226,7 +228,10 @@
       (d.builds.length ? d.builds.map(function (b, i) {
       return '<div class="build' + (i ? '' : ' new') + '"><h3>' + esc(b.tag) + (i ? '' : ' <span class="tag" style="background:#ea580c;color:#fff;font-size:11px;padding:2px 8px;border-radius:999px">' + T.newest + '</span>') + '</h3>' +
         '<small>' + new Date(b.at).toLocaleString(he ? 'he' : 'en') + '</small><div class="files">' +
-        b.files.map(function (f) { return '<span class="fl"><a href="/api/dev/download?id=' + f.id + '">' + esc(kind(f.name)) + ' <small>' + mb(f.size) + '</small></a>' +
+        b.files.filter(function (f) { return !/\.plist$/i.test(f.name); }).map(function (f) {
+          var pl = /\.ipa$/i.test(f.name) && !/unsigned/i.test(f.name) && b.files.find(function (x) { return /\.plist$/i.test(x.name); });
+          return '<span class="fl"><a href="/api/dev/download?id=' + f.id + '">' + esc(kind(f.name)) + ' <small>' + mb(f.size) + '</small></a>' +
+          (pl ? '<button data-ios="' + f.id + '" data-plist="' + pl.id + '" title="' + esc(T.ios_inst) + '">📲 ' + T.ios_inst + '</button>' : '') +
           (isAdmin ? '<button data-once="' + f.id + '" data-name="' + esc(f.name) + '" data-size="' + f.size + '" data-tag="' + esc(b.tag) + '" title="' + esc(T.once) + '">🔗</button>' : '') + '</span>'; }).join('') + '</div><div data-oncebox></div></div>';
     }).join('') + (isAdmin ? '<h3 id="links-t" style="margin:22px 0 8px"></h3><div id="links"></div>' : '') : '<p>' + T.none + '</p>') +
       (isOwner ? '<h3 style="margin:22px 0 4px">' + T.testers + '</h3><div class="hint" style="margin-bottom:8px">' + T.testers_d + '</div><div id="testers"></div>' +
@@ -272,6 +277,16 @@
     }).catch(function () {});
   }
   var devPlayers = [];   // players of the SpaceShip Dev server (testers are on that server)
+  // one-tap install of the signed iPhone build (admins, managers and testers)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ios]'); if (!b) return;
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) { alert(T.ios_only); return; }
+    b.disabled = true;
+    fetch('/api/dev/ios?plist=' + b.dataset.plist + '&ipa=' + b.dataset.ios, { credentials: 'same-origin' }).then(function (r) { return r.json(); })
+      .then(function (d) { if (!d.link) throw new Error(d.error || 'error'); location.href = d.link; setTimeout(function () { alert(T.ios_ask); }, 1500); })
+      .catch(function (x) { alert(tr('e_other', { x: x.message })); }).then(function () { b.disabled = false; });
+  });
   // ---------- iPhone signing: the certificate zip -> base64 for the IOS_CERT_ZIP GitHub secret (all in this browser) ----------
   function drawSign() {
     var el = $('sign'); if (!el) return;
