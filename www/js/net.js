@@ -94,6 +94,8 @@
     tourneyBoard: u => rpc('tourney_board', { p_id: u.id, p_secret: u.secret }),
     tourneySubmit: (u, score) => rpc('tourney_submit', { p_id: u.id, p_secret: u.secret, p_score: Math.max(0, Math.floor(score || 0)) }),
     tourneyClaim: u => rpc('tourney_claim', { p_id: u.id, p_secret: u.secret }),
+    // SpaceShip Dev: may this player play (an admin's approval, or a tester's network)? approved / pending / denied
+    devAccess: u => rpc('dev_access', { p_id: u.id, p_secret: u.secret }),
     devMyToken: (u, renew) => rpc('dev_my_token', { p_id: u.id, p_secret: u.secret, p_new: !!renew }),
     redeemCoupon: (u, code) => rpc('redeem_coupon', { p_id: u.id, p_secret: u.secret, p_code: code }),
     freeGifts: (u) => rpc('free_gifts', { p_id: u.id, p_secret: u.secret }),

@@ -284,3 +284,6 @@ A commit with **`[beta]`** (or Actions → *Build SpaceShip Beta (public)*) buil
 
 ### Managers on /dev
 A tester can also be a **manager** (`dev_testers.role`, set with ⭐ in the testers list on /dev, admins only). A manager signs in with their dev token and can do everything on /dev - builds, one-time links, coupons and ships (both servers) - except deciding who signs in (the testers list) and the iPhone signing. Managers work through the saved admin GitHub sign-in (`staff()` in `site/api/_dev.js`). Everything on /dev is logged (`dev_activity` on the dev server: sign-ins, opening /dev at most every 30 minutes, downloads, coupons, ships, one-time links); admins see the **📜 Activity** list and each tester's *last seen* under the testers list.
+
+### Who may play SpaceShip Dev
+A new player of the dev version waits on a *waiting for approval* screen until an admin approves them on `/dev` (🚪 *Who may play SpaceShip Dev*, under the testers), or is approved at once when they play from the same network (IP) as a tester with an approved dev token (seen in the last 30 days). Testers with a token are always in. The dev server checks it on every action (`ss_auth` → `dev_not_approved`; `supabase/dev_access.sql`). This is separate from being a tester.

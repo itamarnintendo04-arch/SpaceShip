@@ -161,6 +161,33 @@
   function copy(text) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(t('copied')), () => toast(text)); }
   function share(text) { if (Cap.Share) return Cap.Share.share({ text }); if (navigator.share) return navigator.share({ text }).catch(() => {}); copy(text); }
 
+  // ---------- SpaceShip Dev: only approved players ----------
+  // A new player waits until an admin approves them on /dev, or is approved at once when they play from the same
+  // network (IP) as a tester with an approved dev token. The server checks it on every action too (dev_not_approved).
+  let devOk = null, devGateEl = null, devGateTimer = null;
+  function devGateShow(kind) {
+    if (!devGateEl) { devGateEl = document.createElement('div'); devGateEl.className = 'dev-gate'; document.body.appendChild(devGateEl); }
+    const offline = kind === 'offline';
+    devGateEl.innerHTML = `<div class="dg-card"><div class="dg-ic">${kind === 'denied' ? '⛔' : offline ? '🔐' : '⏳'}</div><h2>${t('dev_gate_title')}</h2>
+      <p>${t(kind === 'denied' ? 'dev_gate_denied' : offline ? 'dev_gate_offline' : 'dev_gate_wait')}</p>
+      ${user && !user.offline ? `<p class="muted small" dir="ltr">@${esc(user.handle)}</p>` : ''}
+      ${offline ? `<button class="btn primary big" id="dg-reg">${t('dev_gate_signin')}</button>` : `<button class="btn primary big" id="dg-check">${t('dev_gate_check')}</button>`}</div>`;
+    const ck = devGateEl.querySelector('#dg-check'); if (ck) ck.onclick = () => { ck.disabled = true; devGate(true).then(() => { ck.disabled = false; }); };
+    const rg = devGateEl.querySelector('#dg-reg'); if (rg) rg.onclick = () => { devGateHide(); show('register'); };
+    clearInterval(devGateTimer); if (kind === 'pending') devGateTimer = setInterval(() => devGate(true), 15000);
+  }
+  function devGateHide() { clearInterval(devGateTimer); if (devGateEl) { devGateEl.remove(); devGateEl = null; } }
+  async function devGate(force) {
+    if (!window.SS_DEV || !user) return;
+    if (user.offline) return devGateShow('offline');
+    if (devOk === user.id && !force) return;
+    try {
+      const r = await Net.devAccess(user);
+      if (r && r.status === 'approved') { const was = !!devGateEl; devOk = user.id; devGateHide(); if (was) toast(t('dev_gate_ok'), 3500); return; }
+      devOk = null; devGateShow(r && r.status === 'denied' ? 'denied' : 'pending');
+    } catch (e) { if (devGateEl) return; console.warn('dev access', e); }   // offline / server down: let the game say so
+  }
+
   // ---------- navigation ----------
   function show(name, push = true) {
     if (DEMO && name === 'register') name = 'menu';   // the demo has no sign-in or extra accounts
@@ -171,6 +198,7 @@
     if (name !== 'loading' && loadingGame) { loadingGame.destroy(); loadingGame = null; }
     Music.play(name === 'loading' ? 'loading' : name === 'game' ? gameTrack : 'menu');
     const r = renders[name]; r && r();
+    if (window.SS_DEV && name !== 'register') devGate();
   }
   function back() {
     if (current === 'coop' && room) return leaveRoom();

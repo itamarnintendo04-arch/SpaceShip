@@ -51,7 +51,7 @@ const SB_URL = 'https://unpzeskbzovolyqsqzna.supabase.co', SB_KEY = 'sb_publisha
 const devKey = () => process.env.SS_DEV_KEY || crypto.createHmac('sha256', process.env.GITHUB_CLIENT_SECRET || '').update('ss-dev-db-key').digest('base64url');
 // SpaceShip Dev has its own server: testers, their tokens and the newest dev build live there (its dev_keys has the same key hash)
 const DEV_URL = 'https://blbossglibbqqsbucqov.supabase.co', DEV_KEY = 'sb_publishable_f2U05M-tPoKxgiQPXo26pg_5HZzXDBU';
-const ON_DEV = ['dev_token_check', 'dev_testers_list', 'dev_tester_set', 'dev_tester_role', 'dev_set_latest', 'dev_log', 'dev_activity_list'];
+const ON_DEV = ['dev_token_check', 'dev_testers_list', 'dev_tester_set', 'dev_tester_role', 'dev_set_latest', 'dev_log', 'dev_activity_list', 'dev_access_list', 'dev_access_set'];
 async function rpc(fn, args, db) {
   const dev = db === 'dev' || (db !== 'main' && ON_DEV.includes(fn)), url = dev ? DEV_URL : SB_URL, key = dev ? DEV_KEY : SB_KEY;
   const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },

@@ -610,3 +610,8 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 /* the public beta: a small tag in the corner */
 .beta-tag { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); left: 8px; z-index: 50; pointer-events: none;
   padding: 2px 8px; border-radius: 999px; font: 800 11px/1.6 system-ui, sans-serif; letter-spacing: 1px; color: #04121a; background: #fde047; opacity: .85; }
+
+/* SpaceShip Dev: waiting for the admin's approval */
+.dev-gate { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: rgba(5, 2, 26, .96); backdrop-filter: blur(6px); }
+.dev-gate .dg-card { width: min(420px, 100%); text-align: center; padding: 26px 22px; border-radius: 24px; background: #120c34; border: 2px solid #ea580c; }
+.dev-gate .dg-ic { font-size: 56px; } .dev-gate h2 { margin: 6px 0; } .dev-gate p { line-height: 1.5; }
