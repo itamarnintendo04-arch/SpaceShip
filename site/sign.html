@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>SpaceShip – iPhone signer</title>
+<meta name="theme-color" content="#05021a">
+<link rel="icon" href="/img/icon-256.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .sg { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 520px); justify-content: center; align-content: center; padding: 28px 16px; box-sizing: border-box; }
+  .sg .card { min-width: 0; box-sizing: border-box; width: 100%; padding: 26px 22px; border-radius: 24px; background: var(--card); border: 1px solid var(--line2); }
+  .sg h1 { margin: 6px 0 4px; font-size: 28px; } .sg .sub { color: var(--muted); margin: 0 0 14px; }
+  .sg .f { display: block; margin-top: 12px; font-weight: 700; }
+  .sg .pick { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed var(--line2); cursor: pointer; }
+  .sg .pick small { flex: 1; min-width: 0; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sg .pick.ok { border-style: solid; border-color: #4ade80; }
+  .sg input[type=password] { width: 100%; margin-top: 6px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line2); background: rgba(5,2,26,.7); color: #fff; font-size: 16px; box-sizing: border-box; }
+  .sg .btn { width: 100%; margin-top: 14px; }
+  .sg .st { min-height: 22px; margin-top: 12px; font-weight: 700; text-align: center; } .sg .st.err { color: #fb7185; } .sg .st.ok { color: #4ade80; }
+  .sg .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 10px; } .sg .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22d3ee, #a855f7); transition: width .2s; }
+  .sg .note { color: var(--muted); font-size: 13px; margin-top: 14px; line-height: 1.5; }
+  .sg .ver { color: #fde047; font-weight: 800; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="sg"><div class="card">
+  <img src="/img/icon-256.png" alt="" width="64" height="64" style="border-radius:16px">
+  <h1 id="t-title">iPhone signer</h1>
+  <p class="sub" id="t-sub"></p>
+  <label class="f"><span id="t-p12"></span>
+    <span class="pick" id="pk-p12">📄 <small id="n-p12"></small><input type="file" id="f-p12" accept=".p12,.pfx,application/x-pkcs12" hidden></span></label>
+  <label class="f"><span id="t-prov"></span>
+    <span class="pick" id="pk-prov">📄 <small id="n-prov"></small><input type="file" id="f-prov" accept=".mobileprovision" hidden></span></label>
+  <label class="f"><span id="t-pass"></span><input type="password" id="f-pass" autocomplete="off" dir="ltr"></label>
+  <button class="btn primary" id="go"></button>
+  <div class="bar" id="bar" hidden><i></i></div>
+  <div class="st" id="st"></div>
+  <a class="btn ghost" id="ipa" href="/api/ipa"></a>
+  <p class="note" id="t-note"></p>
+  <p class="note"><a href="/" id="t-back"></a></p>
+</div></main>
+<script src="/sign/jszip.min.js"></script>
+<script>
+  // SpaceShip iPhone signer: the newest SpaceShip .ipa is signed right here in the browser with the person's own
+  // certificate (.p12 + password) and provisioning profile. Nothing is uploaded: the certificate never leaves this device.
+  // Signing engine: zsign (MIT, github.com/zhlynn/zsign) built for the browser (zsign-wasm 0.0.4, /sign/zsign-wasm.min.js).
+  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  var T = he ? {
+    title: 'חותם ל-iPhone', sub: 'חותמים את גרסת SpaceShip העדכנית עם התעודה שלכם, ישירות בדפדפן. שום קובץ לא עולה לשרת.',
+    p12: 'תעודה (‎.p12)', prov: 'פרופיל (‎.mobileprovision)', pass: 'סיסמת התעודה', pick: 'בחירת קובץ…', go: '✍️ חתימה והורדה',
+    ipa: '⬇️ הורדת ה-IPA בלי חתימה', back: '← לאתר של SpaceShip', need: 'צריך לבחור תעודה ופרופיל.',
+    get: 'מוריד את המשחק…', load: 'טוען את מנוע החתימה…', sign: 'חותם…', zip: 'אורז את הקובץ…', done: 'נחתם! הקובץ ירד ✓',
+    bad: 'החתימה נכשלה. בדקו שהסיסמה נכונה ושהתעודה והפרופיל שייכים זה לזה.', net: 'לא הצלחנו להוריד את המשחק. נסו שוב.',
+    note: 'הקובץ החתום מותקן עם האפליקציה שבה אתם משתמשים לתעודות (למשל ESign, Scarlet, Feather). התעודה, הפרופיל והסיסמה נשארים רק בדפדפן שלכם.',
+    ver: 'גרסה', until: 'עד'
+  } : {
+    title: 'iPhone signer', sub: 'Sign the newest SpaceShip with your own certificate, right here in the browser. No file is uploaded.',
+    p12: 'Certificate (.p12)', prov: 'Profile (.mobileprovision)', pass: 'Certificate password', pick: 'Choose a file…', go: '✍️ Sign & download',
+    ipa: '⬇️ Download the unsigned IPA', back: '← SpaceShip website', need: 'Choose a certificate and a profile.',
+    get: 'Downloading the game…', load: 'Loading the signing engine…', sign: 'Signing…', zip: 'Packing the file…', done: 'Signed! The file is downloading ✓',
+    bad: 'Signing failed. Check the password and that the certificate and the profile belong together.', net: 'Could not download the game. Try again.',
+    note: 'Install the signed file with the app you use for certificates (for example ESign, Scarlet or Feather). The certificate, the profile and the password stay in your browser only.',
+    ver: 'Version', until: 'until'
+  };
+  if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
+  var $ = function (id) { return document.getElementById(id); };
+  $('t-title').textContent = T.title; $('t-sub').textContent = T.sub; $('t-p12').textContent = T.p12; $('t-prov').textContent = T.prov; $('t-pass').textContent = T.pass;
+  $('n-p12').textContent = $('n-prov').textContent = T.pick; $('go').textContent = T.go; $('ipa').textContent = T.ipa; $('t-note').textContent = T.note; $('t-back').textContent = T.back;
+  var st = $('st'), bar = $('bar'), barI = bar.firstElementChild, info = null;
+  var say = function (k, cls, pct) { st.textContent = T[k] || k; st.className = 'st ' + (cls || ''); if (pct != null) { bar.hidden = false; barI.style.width = pct + '%'; } };
+  fetch('/api/ipa?info=1').then(function (r) { return r.json(); }).then(function (d) { info = d; $('t-sub').innerHTML = ''; $('t-sub').append(T.sub + ' '); var b = document.createElement('span'); b.className = 'ver'; b.textContent = T.ver + ' ' + d.version; $('t-sub').append(b); }).catch(function () {});
+  ['p12', 'prov'].forEach(function (k) {
+    $('f-' + k).onchange = async function () { var f = this.files[0]; $('n-' + k).textContent = f ? f.name : T.pick; $('pk-' + k).classList.toggle('ok', !!f);
+      if (k === 'prov' && f) { var pi = provInfo(await read(f)); if (pi.appId) $('n-prov').textContent = f.name + ' · ' + pi.appId.replace(/^[A-Z0-9]{10}\./, '') + (pi.expires ? ' · ' + T.until + ' ' + pi.expires.slice(0, 10) : ''); } };
+  });
+  // what a .mobileprovision allows (it is a signed plist: the plist text is inside as is)
+  function provInfo(bytes) {
+    var txt = new TextDecoder('latin1').decode(bytes), a = txt.indexOf('<?xml'), b = txt.indexOf('</plist>');
+    if (a < 0 || b < 0) return {};
+    var x = txt.slice(a, b + 8), get = function (k) { var m = new RegExp('<key>' + k + '</key>\\s*<(string|date)>([^<]*)</').exec(x); return m ? m[2] : ''; };
+    return { appId: get('application-identifier'), name: get('Name'), expires: get('ExpirationDate') };
+  }
+  var read = function (f) { return f.arrayBuffer().then(function (b) { return new Uint8Array(b); }); };
+  var engine = null;
+  function loadEngine() {
+    if (engine) return engine;
+    // the engine is a CommonJS bundle: give it a module object, then take what it exports
+    engine = new Promise(function (ok, no) {
+      window.module = { exports: {} }; window.exports = window.module.exports;
+      window.require = function () { return {}; }; window.__filename = '/sign/zsign-wasm.min.js'; window.__dirname = '/sign';   // only its Node.js parts ask for modules; in the browser they are never used
+      var s = document.createElement('script'); s.src = '/sign/zsign-wasm.min.js';
+      s.onload = function () { var m = window.module.exports; delete window.module; delete window.exports; delete window.require; delete window.__filename; delete window.__dirname;
+        m && m.ZsignWasmClient ? m.ZsignWasmClient.create().then(ok, no) : no(new Error('engine')); };
+      s.onerror = no; document.head.appendChild(s);
+    });
+    return engine;
+  }
+  async function getIpa() {
+    var r = await fetch('/api/ipa'); if (!r.ok || !r.body) throw new Error('net');
+    var total = +r.headers.get('content-length') || (info && info.size) || 0, got = 0, parts = [], rd = r.body.getReader();
+    for (;;) { var x = await rd.read(); if (x.done) break; parts.push(x.value); got += x.value.length; if (total) say('get', '', Math.round(got / total * 40)); }
+    var out = new Uint8Array(got), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out;
+  }
+  function walk(fs, dir, cb) { fs.readdir(dir).forEach(function (n) { if (n === '.' || n === '..') return; var p = dir + '/' + n, s = fs.stat(p); fs.isDir(s.mode) ? walk(fs, p, cb) : cb(p); }); }
+  function rmrf(fs, dir) { try { fs.readdir(dir).forEach(function (n) { if (n === '.' || n === '..') return; var p = dir + '/' + n; fs.isDir(fs.stat(p).mode) ? rmrf(fs, p) : fs.unlink(p); }); fs.rmdir(dir); } catch (e) {} }
+  $('go').onclick = async function () {
+    var p12 = $('f-p12').files[0], prov = $('f-prov').files[0], pass = $('f-pass').value;
+    if (!p12 || !prov) return say('need', 'err');
+    var go = this; go.disabled = true;
+    var work = '/w' + Date.now();
+    try {
+      say('get', '', 2); var ipa = await getIpa().catch(function () { throw new Error('net'); });
+      say('load', '', 45); var client = await loadEngine(), fs = client.mod.FS;
+      say('sign', '', 55);
+      var zip = await JSZip.loadAsync(ipa), root = work + '/in';
+      fs.mkdirTree(root); fs.mkdirTree(work + '/a');
+      for (var name of Object.keys(zip.files)) {
+        var e = zip.files[name], clean = name.replace(/^\/+/, ''); if (!clean || clean.indexOf('..') >= 0) continue;
+        if (e.dir) { fs.mkdirTree(root + '/' + clean.replace(/\/+$/, '')); continue; }
+        var dir = (root + '/' + clean).replace(/\/[^/]*$/, ''); fs.mkdirTree(dir);
+        fs.writeFile(root + '/' + clean, await e.async('uint8array'));
+      }
+      var cert = await read(p12), pv = await read(prov);
+      // the profile decides the app id: exact, "prefix.*" or "*" (then the game keeps its own)
+      var pi = provInfo(pv), bundleId = '';
+      if (pi.appId) { var pat = pi.appId.replace(/^[A-Z0-9]{10}\./, ''); bundleId = pat === '*' ? '' : /\*$/.test(pat) ? pat.replace(/\*$/, '') + 'spaceship' : pat; }
+      fs.writeFile(work + '/a/cert.p12', cert); fs.writeFile(work + '/a/prov.mobileprovision', pv);
+      await new Promise(function (r) { setTimeout(r, 30); });   // let the page show "Signing…"
+      var rc = client.signBundle(root, { certFile: work + '/a/cert.p12', pkeyFile: work + '/a/cert.p12', provFile: work + '/a/prov.mobileprovision', password: pass, bundleId: bundleId, forceSign: true });
+      if (rc === false || (typeof rc === 'number' && rc !== 0)) throw new Error('sign');
+      say('zip', '', 85);
+      var out = new JSZip();
+      walk(fs, root, function (p) { out.file(p.slice(root.length + 1), fs.readFile(p, { encoding: 'binary' })); });
+      var blob = await out.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'SpaceShip-' + ((info && info.version) || 'iOS') + '-signed.ipa'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+      say('done', 'ok', 100);
+    } catch (e) { console.warn(e); say(e && e.message === 'net' ? 'net' : 'bad', 'err'); bar.hidden = true; }
+    finally { try { var fs2 = engine && (await engine).mod.FS; if (fs2) rmrf(fs2, work); } catch (x) {} go.disabled = false; }
+  };
+</script>
+</body>
+</html>
