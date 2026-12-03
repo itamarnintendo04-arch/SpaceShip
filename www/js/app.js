@@ -367,7 +367,7 @@
   }
   function doFinishLogin(r, extra) {
     user = Object.assign({ id: r.id, secret: r.secret, handle: r.handle, name: r.name, avatar: r.avatar, friend_code: r.friend_code,
-      email: r.email || null, has_token: !!r.has_token, data: Object.assign(defData(), r.data || {}) }, extra || {});
+      email: r.email || null, has_token: !!r.has_token, google: r.google || undefined, data: Object.assign(defData(), r.data || {}) }, extra || {});
     store.set('ss_user', user); rememberAccount(user); Net.stopPresence(); afterLogin();
     closeModal(); history = []; show('menu'); toast(t('welcome_sync', { h: at(r.handle) }));
   }
@@ -573,7 +573,7 @@
     store.set('ss_user', user); closeModal(); history = []; show('menu'); toast(t('welcome', { h: at(user.handle) }));
     try {
       const r = await Net.login(user.id, user.secret);
-      Object.assign(user, { handle: r.handle, name: r.name, avatar: r.avatar, friend_code: r.friend_code, email: r.email || null, has_token: !!r.has_token });
+      Object.assign(user, { handle: r.handle, name: r.name, avatar: r.avatar, friend_code: r.friend_code, email: r.email || null, has_token: !!r.has_token, google: 'google' in r ? r.google || undefined : user.google });
       if (r.data && (r.data.ts || 0) > (user.data.ts || 0)) user.data = Object.assign(defData(), r.data);
       store.set('ss_user', user); store.set('ss_user_' + user.id, user); if (current === 'menu') renderMenu();
     } catch (e) { toast(errText(e)); }
@@ -3092,7 +3092,7 @@
     }, 30);
     const tasks = [new Promise(r => setTimeout(r, 2200))];
     if (user && !user.offline) tasks.push(Net.login(user.id, user.secret).then(r => {
-      Object.assign(user, { handle: r.handle, name: r.name, avatar: r.avatar, friend_code: r.friend_code, email: r.email || null, has_token: !!r.has_token });
+      Object.assign(user, { handle: r.handle, name: r.name, avatar: r.avatar, friend_code: r.friend_code, email: r.email || null, has_token: !!r.has_token, google: 'google' in r ? r.google || undefined : user.google });
       if (r.data && (r.data.ts || 0) > (user.data.ts || 0)) user.data = Object.assign(defData(), r.data);
       store.set('ss_user', user); rememberAccount(user);
     }).catch(e => { console.warn('login', e); if (String(e.message).includes('unauthorized')) { user.offline = true; store.set('ss_user', user); } }).finally(() => fill(85)));
@@ -3113,7 +3113,7 @@
     if (!document.hidden) resumePendingToken();
     if (document.hidden || !user || user.offline || game) return;
     Net.login(user.id, user.secret).then(r => {
-      Object.assign(user, { handle: r.handle, name: r.name, avatar: r.avatar, email: r.email || null, has_token: !!r.has_token });
+      Object.assign(user, { handle: r.handle, name: r.name, avatar: r.avatar, email: r.email || null, has_token: !!r.has_token, google: 'google' in r ? r.google || undefined : user.google });
       if (r.data && (r.data.ts || 0) > (user.data.ts || 0)) user.data = Object.assign(defData(), r.data);
       store.set('ss_user', user); const fn = renders[current]; fn && current !== 'register' && fn();
     }).catch(() => {});
