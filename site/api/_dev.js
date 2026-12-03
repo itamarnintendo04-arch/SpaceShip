@@ -32,12 +32,13 @@ const gh = (path, token, opts = {}) => fetch('https://api.github.com' + path, Ob
 // the signed-in admin, or null (checks the repository permission with GitHub every time)
 // GitHub admin AND the authenticator code (s.m) - see api/_devroutes/mfa.js
 async function admin(req) {
-  const s = open(cookies(req)[COOKIE] || ''); if (!s || !s.m) return null;
+  // v: 2 - the full sign-in (GitHub, authenticator code, owner's dev token, DEV_ADMIN_SECRET); older sign-ins do the last step again
+  const s = open(cookies(req)[COOKIE] || ''); if (!s || !s.m || s.v !== 2) return null;
   return ghAdmin(s);
 }
 // signed in with GitHub but the authenticator code is still missing
 async function pending(req) {
-  const s = open(cookies(req)[COOKIE] || ''); if (!s || s.m) return null;
+  const s = open(cookies(req)[COOKIE] || ''); if (!s || (s.m && s.v === 2)) return null;
   return ghAdmin(s);
 }
 async function ghAdmin(s) {
