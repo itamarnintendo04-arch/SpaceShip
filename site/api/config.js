@@ -30,10 +30,8 @@ module.exports = async (req, res) => {
         else if (/\.ipa$/i.test(n)) out.files.iosSigned = f;
         else if (/^SpaceShip-iOS\.plist$/i.test(n)) out.files.iosManifest = f;
       }
-      // signed by the build: install straight from Safari
-      // (it comes before IOS_DOWNLOAD_URL, which stays as the fallback for a release without a signed app)
-      if (out.files.iosSigned && out.files.iosManifest)
-        out.ios = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(SITE + '/api/config?manifest=ios');
+      // iPhone: the website offers only the .ipa file (no direct install with itms-services://), so out.ios stays as
+      // IOS_DOWNLOAD_URL or empty and the iPhone button downloads the .ipa
     }
     out.beta = await beta();
   } catch (e) { out.error = 'github_unreachable'; }
