@@ -225,7 +225,7 @@
     if (st !== 200) return mfaOrGate();
     $('list').hidden = false; $('gate').hidden = true;
     var isAdmin = d.user.role !== 'tester', isOwner = d.user.role === 'admin';   // a manager: everything except who signs in
-    $('me').innerHTML = (d.user.avatar ? '<img src="' + esc(d.user.avatar) + '" alt="">' : '') + esc(T.me.replace('{x}', '@' + d.user.login)) + (isOwner ? '' : isAdmin ? ' <span class="badge2 gift">⭐ ' + T.manager + '</span>' : ' <span class="badge2 players">🧪 ' + T.tester + '</span>');
+    $('me').innerHTML = (d.user.avatar ? '<img src="' + esc(d.user.avatar) + '" alt="">' : '') + esc(T.me.replace('{x}', '@' + d.user.login) + (d.user.github ? ' · GitHub ' + d.user.github : '')) + (isOwner ? '' : isAdmin ? ' <span class="badge2 gift">⭐ ' + T.manager + '</span>' : ' <span class="badge2 players">🧪 ' + T.tester + '</span>');
     if (!isAdmin) document.querySelector('.tabs2').hidden = true;
     $('builds').innerHTML = (d.error === 'no_service' ? '<p class="err">' + T.no_service + '</p>' : '') + (d.builds.length && isAdmin ? '<div class="card2" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px"><span>🔒 ' + T.lock_to + '</span><select class="in" id="lock-p" style="margin:0;width:auto;flex:1"><option value="">' + T.lock_any + '</option></select><span style="flex-basis:100%;height:0"></span><span>📦 ' + T.ver_pick + '</span><select class="in" id="ver-p" style="margin:0;width:auto;flex:1"><option value="1">' + T.ver_latest + '</option><option value="0">' + T.ver_this + '</option></select><div class="hint" style="flex-basis:100%">' + T.once_hint + '</div></div>' : '') +
       (d.builds.length ? d.builds.map(function (b, i) {

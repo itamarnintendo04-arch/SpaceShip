@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
   }
   if (req.method !== 'POST') return send(405, { error: 'method' });
   const body = await readBody(req), code = String(body.code || ''), tok = String(body.token || '').trim().toUpperCase();
-  let owner = false; try { const p = await rpc('dev_token_check', { p_token: tok }); owner = p && p.role === 'owner'; } catch (e) { owner = false; }
+  let owner = false, dl = null; try { const p = await rpc('dev_token_check', { p_token: tok }); owner = p && p.role === 'owner'; dl = owner ? p.handle : null; } catch (e) { owner = false; }
   let secret = saved && saved.k, first = false;
   if (!secret) { const st = open(cookies(req)[SETUP] || ''); if (!st || st.l !== s.l) return send(400, { error: 'setup_expired' }); secret = st.k; first = true; }
   // one answer for any wrong part, so a guess never tells which one was right
@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
     return send(400, { error: 'bad_code', left: 5 - f });
   }
   if (first) { try { await rpc('dev_totp_set', { p_login: s.l, p_secret: seal({ k: secret, e: Date.now() + 100 * 365 * 864e5 }) }); } catch (e) { return send(500, { error: 'server' }); } setCookie(res, SETUP, '', 0); }
-  setCookie(res, COOKIE, seal({ t: s.t, l: s.l, a: s.a, m: true, v: 2, e: Date.now() + 7 * 864e5 }), 7 * 86400);
-  await devLog(s.l, 'admin', 'sign_in');
+  setCookie(res, COOKIE, seal({ t: s.t, l: s.l, a: s.a, m: true, v: 2, dl, e: Date.now() + 7 * 864e5 }), 7 * 86400);
+  await devLog(dl ? '@' + dl : s.l, 'admin', 'sign_in', dl ? 'GitHub ' + s.l : null);
   return send(200, { ok: true });
 };

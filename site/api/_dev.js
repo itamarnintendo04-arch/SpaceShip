@@ -34,7 +34,8 @@ const gh = (path, token, opts = {}) => fetch('https://api.github.com' + path, Ob
 async function admin(req) {
   // v: 2 - the full sign-in (GitHub, authenticator code, owner's dev token, DEV_ADMIN_SECRET); older sign-ins do the last step again
   const s = open(cookies(req)[COOKIE] || ''); if (!s || !s.m || s.v !== 2) return null;
-  return ghAdmin(s);
+  // the GitHub sign-in and the owner's dev account are one person on /dev: shown and logged as the dev account (@handle)
+  const a = await ghAdmin(s); return a && a.dl ? Object.assign({}, a, { gl: a.l, l: '@' + a.dl }) : a;
 }
 // signed in with GitHub but the authenticator code is still missing
 async function pending(req) {
@@ -88,7 +89,7 @@ async function tester(req) {
 // A manager works with the saved admin GitHub sign-in (serviceToken) and can never change who signs in (testers, signing).
 async function staff(req) {
   const s = await admin(req); if (s) return s;
-  const t = await tester(req); if (!t || t.role !== 'manager') return null;
+  const t = await tester(req); if (!t || (t.role !== 'manager' && t.role !== 'owner')) return null;   // the owner's token alone: what a manager can do
   return { l: '@' + t.l, t: await serviceToken(), manager: true };
 }
 // every release (newest first), plus dev builds GitHub has not put in its list yet

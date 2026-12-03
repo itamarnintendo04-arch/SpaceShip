@@ -6,13 +6,13 @@ module.exports = async (req, res) => {
   if (!configured()) return send(503, { error: 'not_configured' });
   let tok, user;
   const s = await admin(req);
-  if (s) { tok = s.t; user = { login: s.l, avatar: s.a, role: 'admin' }; await saveService(s); }
+  if (s) { tok = s.t; user = { login: s.dl || s.l, github: s.gl || null, avatar: s.a, role: 'admin' }; await saveService(s); }
   else {
     const t = await tester(req); if (!t) return send(401, { error: 'sign_in' });
-    tok = await serviceToken(); user = { login: t.l, name: t.n, role: t.role === 'manager' ? 'manager' : 'tester' };
+    tok = await serviceToken(); user = { login: t.l, name: t.n, role: t.role === 'manager' || t.role === 'owner' ? 'manager' : 'tester' };
     if (!tok) return send(200, { user, builds: [], error: 'no_service' });
   }
-  devLog(user.role === 'admin' ? user.login : '@' + user.login, user.role, 'open');
+  devLog(user.role === 'admin' && !user.github ? user.login : '@' + user.login, user.role, 'open');
   const list = await devReleases(tok);
   const builds = list.filter(d => /^dev-\d+$/.test(d.tag_name || '')).map(d => ({
     tag: d.tag_name, name: d.name, at: d.created_at,
