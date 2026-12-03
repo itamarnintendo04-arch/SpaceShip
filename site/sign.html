@@ -38,6 +38,12 @@
   <button class="btn primary" id="go"></button>
   <div class="bar" id="bar" hidden><i></i></div>
   <div class="st" id="st"></div>
+  <div id="res" hidden>
+    <a class="btn primary" id="inst"></a>
+    <div style="display:flex;gap:8px;margin-top:8px"><input id="lnk" readonly dir="ltr" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line2);background:rgba(5,2,26,.7);color:#fff;font-size:13px"><button class="btn ghost" id="cp" style="width:auto;margin:0"></button></div>
+    <p class="note" id="t-hour"></p>
+    <a class="btn ghost" id="dlf"></a>
+  </div>
   <a class="btn ghost" id="ipa" href="/api/ipa"></a>
   <p class="note" id="t-note"></p>
   <p class="note"><a href="/" id="t-back"></a></p>
@@ -49,26 +55,30 @@
   // Signing engine: zsign (MIT, github.com/zhlynn/zsign) built for the browser (zsign-wasm 0.0.4, /sign/zsign-wasm.min.js).
   var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
   var T = he ? {
-    title: 'חותם ל-iPhone', sub: 'חותמים את גרסת SpaceShip העדכנית עם התעודה שלכם, ישירות בדפדפן. שום קובץ לא עולה לשרת.',
-    p12: 'תעודה (‎.p12)', prov: 'פרופיל (‎.mobileprovision)', pass: 'סיסמת התעודה', pick: 'בחירת קובץ…', go: '✍️ חתימה והורדה',
+    title: 'חותם ל-iPhone', sub: 'חותמים את גרסת SpaceShip העדכנית עם התעודה שלכם, ישירות בדפדפן. התעודה והסיסמה לא עולות לשרת.',
+    p12: 'תעודה (‎.p12)', prov: 'פרופיל (‎.mobileprovision)', pass: 'סיסמת התעודה', pick: 'בחירת קובץ…', go: '✍️ חתימה וקישור התקנה',
     ipa: '⬇️ הורדת ה-IPA בלי חתימה', back: '← לאתר של SpaceShip', need: 'צריך לבחור תעודה ופרופיל.',
     get: 'מוריד את המשחק…', load: 'טוען את מנוע החתימה…', sign: 'חותם…', zip: 'אורז את הקובץ…', done: 'נחתם! הקובץ ירד ✓',
     bad: 'החתימה נכשלה. בדקו שהסיסמה נכונה ושהתעודה והפרופיל שייכים זה לזה.', net: 'לא הצלחנו להוריד את המשחק. נסו שוב.',
-    note: 'הקובץ החתום מותקן עם האפליקציה שבה אתם משתמשים לתעודות (למשל ESign, Scarlet, Feather). התעודה, הפרופיל והסיסמה נשארים רק בדפדפן שלכם.',
-    ver: 'גרסה', until: 'עד'
+    note: 'התעודה, הפרופיל והסיסמה נשארים רק בדפדפן שלכם. רק הקובץ החתום עולה לשעה, בשביל קישור ההתקנה.',
+    ver: 'גרסה', until: 'עד', up: 'מעלה את הקובץ החתום…', ready: 'מוכן! ✓', inst: '📲 התקנה ב-iPhone', cp: 'העתקה', copied: 'הועתק ✓', dlf: '⬇️ הורדת הקובץ החתום',
+    hour: 'הקישור עובד שעה אחת, מ-Safari ב-iPhone. אחר כך הקובץ נמחק מהשרת. אם האפליקציה לא נפתחת: הגדרות ← כללי ← VPN וניהול מכשירים ← לאשר את המפתח.', upfail: 'נחתם, אבל ההעלאה נכשלה. אפשר להוריד את הקובץ החתום.'
   } : {
-    title: 'iPhone signer', sub: 'Sign the newest SpaceShip with your own certificate, right here in the browser. No file is uploaded.',
-    p12: 'Certificate (.p12)', prov: 'Profile (.mobileprovision)', pass: 'Certificate password', pick: 'Choose a file…', go: '✍️ Sign & download',
+    title: 'iPhone signer', sub: 'Sign the newest SpaceShip with your own certificate, right here in the browser. The certificate and the password are never uploaded.',
+    p12: 'Certificate (.p12)', prov: 'Profile (.mobileprovision)', pass: 'Certificate password', pick: 'Choose a file…', go: '✍️ Sign & make an install link',
     ipa: '⬇️ Download the unsigned IPA', back: '← SpaceShip website', need: 'Choose a certificate and a profile.',
     get: 'Downloading the game…', load: 'Loading the signing engine…', sign: 'Signing…', zip: 'Packing the file…', done: 'Signed! The file is downloading ✓',
     bad: 'Signing failed. Check the password and that the certificate and the profile belong together.', net: 'Could not download the game. Try again.',
-    note: 'Install the signed file with the app you use for certificates (for example ESign, Scarlet or Feather). The certificate, the profile and the password stay in your browser only.',
-    ver: 'Version', until: 'until'
+    note: 'The certificate, the profile and the password stay in your browser only. Only the signed file is uploaded, for one hour, for the install link.',
+    ver: 'Version', until: 'until', up: 'Uploading the signed file…', ready: 'Ready! ✓', inst: '📲 Install on iPhone', cp: 'Copy', copied: 'Copied ✓', dlf: '⬇️ Download the signed file',
+    hour: 'The link works for one hour, from Safari on the iPhone. Then the file is deleted from the server. If the app won\'t open: Settings → General → VPN & Device Management → trust the developer.', upfail: 'Signed, but the upload failed. You can download the signed file.'
   };
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
   var $ = function (id) { return document.getElementById(id); };
   $('t-title').textContent = T.title; $('t-sub').textContent = T.sub; $('t-p12').textContent = T.p12; $('t-prov').textContent = T.prov; $('t-pass').textContent = T.pass;
-  $('n-p12').textContent = $('n-prov').textContent = T.pick; $('go').textContent = T.go; $('ipa').textContent = T.ipa; $('t-note').textContent = T.note; $('t-back').textContent = T.back;
+  $('n-p12').textContent = $('n-prov').textContent = T.pick; $('go').textContent = T.go; $('ipa').textContent = T.ipa; $('t-note').textContent = T.note; $('inst').textContent = T.inst; $('cp').textContent = T.cp; $('dlf').textContent = T.dlf; $('t-hour').textContent = T.hour; $('t-back').textContent = T.back;
+  var SB = 'https://unpzeskbzovolyqsqzna.supabase.co', KEY = 'sb_publishable_iuaATuSyhRd65ZjNdx3Opg_w1KxQdQc', BUCKET = 'signed-ipa';
+  $('cp').onclick = function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText($('lnk').value) : Promise.reject()).then(function () { b.textContent = T.copied; setTimeout(function () { b.textContent = T.cp; }, 2000); }, function () { $('lnk').select(); }); };
   var st = $('st'), bar = $('bar'), barI = bar.firstElementChild, info = null;
   var say = function (k, cls, pct) { st.textContent = T[k] || k; st.className = 'st ' + (cls || ''); if (pct != null) { bar.hidden = false; barI.style.width = pct + '%'; } };
   fetch('/api/ipa?info=1').then(function (r) { return r.json(); }).then(function (d) { info = d; $('t-sub').innerHTML = ''; $('t-sub').append(T.sub + ' '); var b = document.createElement('span'); b.className = 'ver'; b.textContent = T.ver + ' ' + d.version; $('t-sub').append(b); }).catch(function () {});
@@ -109,7 +119,7 @@
   $('go').onclick = async function () {
     var p12 = $('f-p12').files[0], prov = $('f-prov').files[0], pass = $('f-pass').value;
     if (!p12 || !prov) return say('need', 'err');
-    var go = this; go.disabled = true;
+    var go = this; go.disabled = true; $('res').hidden = true;
     var work = '/w' + Date.now();
     try {
       say('get', '', 2); var ipa = await getIpa().catch(function () { throw new Error('net'); });
@@ -135,10 +145,26 @@
       var out = new JSZip();
       walk(fs, root, function (p) { out.file(p.slice(root.length + 1), fs.readFile(p, { encoding: 'binary' })); });
       var blob = await out.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'SpaceShip-' + ((info && info.version) || 'iOS') + '-signed.ipa'; document.body.appendChild(a); a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
-      say('done', 'ok', 100);
+      var fname = 'SpaceShip-' + ((info && info.version) || 'iOS') + '-signed.ipa', url = URL.createObjectURL(blob);
+      $('dlf').href = url; $('dlf').download = fname;
+      // the install link: the signed file and its manifest go to a random folder for one hour (Supabase storage)
+      say('up', '', 92);
+      try {
+        var id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+        var base = SB + '/storage/v1/object/', pub = base + 'public/' + BUCKET + '/' + id + '/';
+        var put = function (name, body, type) { return fetch(base + BUCKET + '/' + id + '/' + name, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': type, 'x-upsert': 'false' }, body: body })
+          .then(function (r) { if (!r.ok) throw new Error('up'); }); };
+        await put('SpaceShip.ipa', blob, 'application/octet-stream');
+        var esc = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+        var plist = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>items</key><array><dict>' +
+          '<key>assets</key><array><dict><key>kind</key><string>software-package</string><key>url</key><string>' + esc(pub + 'SpaceShip.ipa') + '</string></dict></array>' +
+          '<key>metadata</key><dict><key>bundle-identifier</key><string>' + esc(bundleId || 'com.spaceship.game') + '</string><key>bundle-version</key><string>' + esc((info && info.version) || '1.0') + '</string>' +
+          '<key>kind</key><string>software</string><key>title</key><string>SpaceShip</string></dict></dict></array></dict></plist>';
+        await put('manifest.plist', new Blob([plist], { type: 'text/xml' }), 'text/xml');
+        var link = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(pub + 'manifest.plist');
+        $('inst').href = link; $('lnk').value = link; $('res').hidden = false; $('inst').hidden = false; $('lnk').parentNode.hidden = false; $('t-hour').hidden = false;
+        say('ready', 'ok', 100);
+      } catch (er) { console.warn(er); $('res').hidden = false; $('inst').hidden = true; $('lnk').parentNode.hidden = true; $('t-hour').hidden = true; say('upfail', 'err', 100); }
     } catch (e) { console.warn(e); say(e && e.message === 'net' ? 'net' : 'bad', 'err'); bar.hidden = true; }
     finally { try { var fs2 = engine && (await engine).mod.FS; if (fs2) rmrf(fs2, work); } catch (x) {} go.disabled = false; }
   };
