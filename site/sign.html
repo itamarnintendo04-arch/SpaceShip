@@ -30,11 +30,18 @@
   <img src="/img/icon-256.png" alt="" width="64" height="64" style="border-radius:16px">
   <h1 id="t-title">iPhone signer</h1>
   <p class="sub" id="t-sub"></p>
+  <div id="saved" hidden style="margin:4px 0 6px;padding:12px 14px;border-radius:14px;border:1.5px solid #4ade80;background:rgba(74,222,128,.08)">
+    <div>💾 <b id="t-saved"></b></div><small id="sv-info" style="color:var(--muted);display:block;margin-top:4px" dir="auto"></small>
+    <button class="btn ghost" id="forget" type="button" style="margin-top:8px;padding:8px"></button>
+  </div>
+  <div id="pickers">
   <label class="f"><span id="t-p12"></span>
     <span class="pick" id="pk-p12">📄 <small id="n-p12"></small><input type="file" id="f-p12" accept=".p12,.pfx,application/x-pkcs12" hidden></span></label>
   <label class="f"><span id="t-prov"></span>
     <span class="pick" id="pk-prov">📄 <small id="n-prov"></small><input type="file" id="f-prov" accept=".mobileprovision" hidden></span></label>
   <label class="f"><span id="t-pass"></span><input type="password" id="f-pass" autocomplete="off" dir="ltr"></label>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px;cursor:pointer;font-weight:600"><input type="checkbox" id="remember"> <span id="t-rem"></span></label>
+  </div>
   <button class="btn primary" id="go"></button>
   <div class="bar" id="bar" hidden><i></i></div>
   <div class="st" id="st"></div>
@@ -62,6 +69,7 @@
     bad: 'החתימה נכשלה. בדקו שהסיסמה נכונה ושהתעודה והפרופיל שייכים זה לזה.', net: 'לא הצלחנו להוריד את המשחק. נסו שוב.',
     note: 'התעודה, הפרופיל והסיסמה נשארים רק בדפדפן שלכם. רק הקובץ החתום עולה לשעה, בשביל קישור ההתקנה.',
     ver: 'גרסה', until: 'עד', up: 'מעלה את הקובץ החתום…', ready: 'מוכן! ✓', inst: '📲 התקנה ב-iPhone', cp: 'העתקה', copied: 'הועתק ✓', dlf: '⬇️ הורדת הקובץ החתום',
+    saved: 'התעודה שמורה במכשיר הזה', forget: 'שכחה (מחיקה מהמכשיר)', rem: '💾 לזכור את התעודה, הפרופיל והסיסמה במכשיר הזה', remd: 'נשמר במכשיר ✓', gone: 'נמחק מהמכשיר ✓',
     hour: 'הקישור עובד שעה אחת, מ-Safari ב-iPhone. אחר כך הקובץ נמחק מהשרת. אם האפליקציה לא נפתחת: הגדרות ← כללי ← VPN וניהול מכשירים ← לאשר את המפתח.', upfail: 'נחתם, אבל ההעלאה נכשלה. אפשר להוריד את הקובץ החתום.'
   } : {
     title: 'iPhone signer', sub: 'Sign the newest SpaceShip with your own certificate, right here in the browser. The certificate and the password are never uploaded.',
@@ -71,12 +79,13 @@
     bad: 'Signing failed. Check the password and that the certificate and the profile belong together.', net: 'Could not download the game. Try again.',
     note: 'The certificate, the profile and the password stay in your browser only. Only the signed file is uploaded, for one hour, for the install link.',
     ver: 'Version', until: 'until', up: 'Uploading the signed file…', ready: 'Ready! ✓', inst: '📲 Install on iPhone', cp: 'Copy', copied: 'Copied ✓', dlf: '⬇️ Download the signed file',
+    saved: 'A certificate is saved on this device', forget: 'Forget it (delete from this device)', rem: '💾 Remember the certificate, profile and password on this device', remd: 'Saved on this device ✓', gone: 'Deleted from this device ✓',
     hour: 'The link works for one hour, from Safari on the iPhone. Then the file is deleted from the server. If the app won\'t open: Settings → General → VPN & Device Management → trust the developer.', upfail: 'Signed, but the upload failed. You can download the signed file.'
   };
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
   var $ = function (id) { return document.getElementById(id); };
   $('t-title').textContent = T.title; $('t-sub').textContent = T.sub; $('t-p12').textContent = T.p12; $('t-prov').textContent = T.prov; $('t-pass').textContent = T.pass;
-  $('n-p12').textContent = $('n-prov').textContent = T.pick; $('go').textContent = T.go; $('ipa').textContent = T.ipa; $('t-note').textContent = T.note; $('inst').textContent = T.inst; $('cp').textContent = T.cp; $('dlf').textContent = T.dlf; $('t-hour').textContent = T.hour; $('t-back').textContent = T.back;
+  $('n-p12').textContent = $('n-prov').textContent = T.pick; $('go').textContent = T.go; $('ipa').textContent = T.ipa; $('t-note').textContent = T.note; $('inst').textContent = T.inst; $('cp').textContent = T.cp; $('dlf').textContent = T.dlf; $('t-hour').textContent = T.hour; $('t-saved').textContent = T.saved; $('forget').textContent = T.forget; $('t-rem').textContent = T.rem; $('t-back').textContent = T.back;
   var SB = 'https://unpzeskbzovolyqsqzna.supabase.co', KEY = 'sb_publishable_iuaATuSyhRd65ZjNdx3Opg_w1KxQdQc', BUCKET = 'signed-ipa';
   $('cp').onclick = function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText($('lnk').value) : Promise.reject()).then(function () { b.textContent = T.copied; setTimeout(function () { b.textContent = T.cp; }, 2000); }, function () { $('lnk').select(); }); };
   var st = $('st'), bar = $('bar'), barI = bar.firstElementChild, info = null;
@@ -93,6 +102,36 @@
     var x = txt.slice(a, b + 8), get = function (k) { var m = new RegExp('<key>' + k + '</key>\\s*<(string|date)>([^<]*)</').exec(x); return m ? m[2] : ''; };
     return { appId: get('application-identifier'), name: get('Name'), expires: get('ExpirationDate') };
   }
+  // remember on this device: IndexedDB, encrypted with a key that cannot be taken out of this browser (non-extractable)
+  var DB = function () { return new Promise(function (ok, no) { var r = indexedDB.open('ss-signer', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); };
+  var kv = function (mode, fn) { return DB().then(function (db) { return new Promise(function (ok, no) { var tx = db.transaction('kv', mode), st = tx.objectStore('kv'), req = fn(st);
+    tx.oncomplete = function () { ok(req && req.result); }; tx.onerror = function () { no(tx.error); }; }); }); };
+  async function deviceKey() {
+    var k = await kv('readonly', function (st) { return st.get('key'); });
+    if (k) return k;
+    k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    await kv('readwrite', function (st) { return st.put(k, 'key'); }); return k;
+  }
+  async function saveCreds(c) {
+    var k = await deviceKey(), iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = new TextEncoder().encode(JSON.stringify({ p12: btoa(String.fromCharCode.apply(null, c.p12)), prov: btoa(Array.from(c.prov, function (x) { return String.fromCharCode(x); }).join('')), pass: c.pass, p12n: c.p12n, provn: c.provn }));
+    var enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, data);
+    await kv('readwrite', function (st) { return st.put({ iv: iv, data: new Uint8Array(enc) }, 'creds'); });
+  }
+  async function loadCreds() {
+    var rec = await kv('readonly', function (st) { return st.get('creds'); }); if (!rec) return null;
+    var k = await deviceKey(), dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv }, k, rec.data), o = JSON.parse(new TextDecoder().decode(dec));
+    var bin = function (b) { var x = atob(b), u = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u; };
+    return { p12: bin(o.p12), prov: bin(o.prov), pass: o.pass, p12n: o.p12n, provn: o.provn };
+  }
+  var saved = null;
+  function showSaved() {
+    $('saved').hidden = !saved; $('pickers').hidden = !!saved;
+    if (saved) { var pi = provInfo(saved.prov); $('sv-info').textContent = saved.p12n + ' · ' + (pi.appId || '').replace(/^[A-Z0-9]{10}\./, '') + (pi.expires ? ' · ' + T.until + ' ' + pi.expires.slice(0, 10) : ''); }
+  }
+  loadCreds().then(function (c) { saved = c; showSaved(); }).catch(function () {});
+  $('forget').onclick = async function () { await kv('readwrite', function (st) { return st.delete('creds'); }).catch(function () {}); saved = null; showSaved(); say('gone', 'ok'); };
   var read = function (f) { return f.arrayBuffer().then(function (b) { return new Uint8Array(b); }); };
   var engine = null;
   function loadEngine() {
@@ -117,8 +156,8 @@
   function walk(fs, dir, cb) { fs.readdir(dir).forEach(function (n) { if (n === '.' || n === '..') return; var p = dir + '/' + n, s = fs.stat(p); fs.isDir(s.mode) ? walk(fs, p, cb) : cb(p); }); }
   function rmrf(fs, dir) { try { fs.readdir(dir).forEach(function (n) { if (n === '.' || n === '..') return; var p = dir + '/' + n; fs.isDir(fs.stat(p).mode) ? rmrf(fs, p) : fs.unlink(p); }); fs.rmdir(dir); } catch (e) {} }
   $('go').onclick = async function () {
-    var p12 = $('f-p12').files[0], prov = $('f-prov').files[0], pass = $('f-pass').value;
-    if (!p12 || !prov) return say('need', 'err');
+    var p12 = $('f-p12').files[0], prov = $('f-prov').files[0], pass = saved ? saved.pass : $('f-pass').value;
+    if (!saved && (!p12 || !prov)) return say('need', 'err');
     var go = this; go.disabled = true; $('res').hidden = true;
     var work = '/w' + Date.now();
     try {
@@ -133,7 +172,7 @@
         var dir = (root + '/' + clean).replace(/\/[^/]*$/, ''); fs.mkdirTree(dir);
         fs.writeFile(root + '/' + clean, await e.async('uint8array'));
       }
-      var cert = await read(p12), pv = await read(prov);
+      var cert = saved ? saved.p12 : await read(p12), pv = saved ? saved.prov : await read(prov);
       // the profile decides the app id: exact, "prefix.*" or "*" (then the game keeps its own)
       var pi = provInfo(pv), bundleId = '';
       if (pi.appId) { var pat = pi.appId.replace(/^[A-Z0-9]{10}\./, ''); bundleId = pat === '*' ? '' : /\*$/.test(pat) ? pat.replace(/\*$/, '') + 'spaceship' : pat; }
@@ -141,6 +180,7 @@
       await new Promise(function (r) { setTimeout(r, 30); });   // let the page show "Signing…"
       var rc = client.signBundle(root, { certFile: work + '/a/cert.p12', pkeyFile: work + '/a/cert.p12', provFile: work + '/a/prov.mobileprovision', password: pass, bundleId: bundleId, forceSign: true });
       if (rc === false || (typeof rc === 'number' && rc !== 0)) throw new Error('sign');
+      if (!saved && $('remember').checked) { try { await saveCreds({ p12: cert, prov: pv, pass: pass, p12n: p12.name, provn: prov.name }); saved = await loadCreds(); } catch (x) { console.warn('remember', x); } }
       say('zip', '', 85);
       var out = new JSZip();
       walk(fs, root, function (p) { out.file(p.slice(root.length + 1), fs.readFile(p, { encoding: 'binary' })); });
@@ -163,7 +203,7 @@
         await put('manifest.plist', new Blob([plist], { type: 'text/xml' }), 'text/xml');
         var link = 'itms-services://?action=download-manifest&url=' + encodeURIComponent(pub + 'manifest.plist');
         $('inst').href = link; $('lnk').value = link; $('res').hidden = false; $('inst').hidden = false; $('lnk').parentNode.hidden = false; $('t-hour').hidden = false;
-        say('ready', 'ok', 100);
+        say('ready', 'ok', 100); if ($('remember').checked && saved) { showSaved(); }
       } catch (er) { console.warn(er); $('res').hidden = false; $('inst').hidden = true; $('lnk').parentNode.hidden = true; $('t-hour').hidden = true; say('upfail', 'err', 100); }
     } catch (e) { console.warn(e); say(e && e.message === 'net' ? 'net' : 'bad', 'err'); bar.hidden = true; }
     finally { try { var fs2 = engine && (await engine).mod.FS; if (fs2) rmrf(fs2, work); } catch (x) {} go.disabled = false; }
