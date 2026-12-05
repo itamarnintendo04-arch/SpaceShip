@@ -533,7 +533,7 @@
     checkWorldShips();
     $('#t-orient').innerHTML = settings.orientation === 'landscape' ? Art.icon('rotateL') + t('mode_land') : Art.icon('rotate') + t('mode_port');
     $('#t-lang').innerHTML = langLabel();
-    $('#t-notif').innerHTML = (settings.notify ? '🔔 ' + t('updates_on') : '🔕 ' + t('updates_off'));
+    $('#t-notif').innerHTML = (notifShownOn() ? '🔔 ' + t('updates_on') : '🔕 ' + t('updates_off'));
     $('#t-notif').classList.toggle('hidden', !!user.offline);
     $('#t-sound').innerHTML = settings.sound ? Art.icon('sound') + t('sound') : Art.icon('mute') + t('muted');
     $('#m-offline').classList.toggle('hidden', !user.offline);
@@ -556,7 +556,7 @@
   $('#t-sound').addEventListener('click', () => { settings.sound = Sfx.on = !settings.sound; saveSettings(); musicOn(); if (settings.sound) Music.unlock(); renderMenu(); });
   $('#t-lang').addEventListener('click', pickLanguage);
   $('#t-settings').addEventListener('click', () => { if (user) openSettings(); });
-  $('#t-notif').addEventListener('click', () => setNotify(!settings.notify));
+  $('#t-notif').addEventListener('click', () => notifButton());
   $('#r-lang').addEventListener('click', pickLanguage);
   $('#m-reg').addEventListener('click', e => { e.preventDefault(); show('register'); });
   // ---------- several accounts on one device ----------
@@ -623,7 +623,7 @@
         ${user.offline ? '' : `<button class="chip" id="s-fnotif">${settings.friendNotif !== false ? '👥 ' + t('fnotif_on') : '👥 ' + t('fnotif_off')}</button>`}
         <button class="chip" id="s-anims">${settings.anims !== false ? '🎬 ' + t('anims_on') : '🎬 ' + t('anims_off')}</button>
         <button class="chip" id="s-music">${settings.music ? '🎵 ' + t('music_on') : '🔇 ' + t('music_off')}</button>
-        ${user.offline ? '' : `<button class="chip" id="s-notif">${settings.notify ? '🔔 ' + t('updates_on') : '🔕 ' + t('updates_off')}</button>`}
+        ${user.offline ? '' : `<button class="chip" id="s-notif">${notifShownOn() ? '🔔 ' + t('updates_on') : '🔕 ' + t('updates_off')}</button>`}
       </div>
       <label class="vol ${settings.music ? '' : 'off'}">${t('music_vol')} <b id="s-vol-n">${settings.musicVol}%</b>
         <input id="s-vol" type="range" min="1" max="100" step="1" value="${settings.musicVol}" ${settings.music ? '' : 'disabled'}></label>
@@ -671,7 +671,7 @@
       vol.onchange = saveSettings;
       on('#s-sound', () => { settings.sound = Sfx.on = !settings.sound; saveSettings(); musicOn(); if (settings.sound) Music.unlock(); openSettings(); });
       on('#s-orient', () => { settings.orientation = settings.orientation === 'landscape' ? 'portrait' : 'landscape'; saveSettings(); openSettings(); });
-      on('#s-notif', async () => { await setNotify(!settings.notify); openSettings(); });
+      on('#s-notif', async () => { if (await notifButton()) openSettings(); });
       on('#s-email', () => emailFlow('add'));
       on('#s-add', addAccount);
       on('#s-out', signOut);
@@ -2090,6 +2090,28 @@
       }
     } catch (e) {}
   }
+  // whether the phone / browser lets the game show notifications right now (checked without asking)
+  var notifGranted = null;   // var: the menu may draw before this line runs
+  async function checkNotifPerm() {
+    let g = false;
+    try {
+      if (NATIVE && LN) g = (await LN.checkPermissions()).display === 'granted';
+      else if ('Notification' in window) g = Notification.permission === 'granted';
+    } catch (e) {}
+    const changed = g !== notifGranted; notifGranted = g;
+    if (changed && current === 'menu') renderMenu();
+    return g;
+  }
+  // "Updates: on" only when they are on AND allowed (it used to say "on" even when the phone blocked them)
+  function notifShownOn() { return !!settings.notify && notifGranted !== false; }
+  // the Updates button: without permission it opens the updates site (SpaceShip Alerts) instead of switching on;
+  // returns true when it only switched the setting (so the settings window can redraw)
+  async function notifButton() {
+    if (!(await checkNotifPerm())) { closeModal(); openSiteNotify(); return false; }
+    await setNotify(!notifShownOn()); return true;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && user && !user.offline) checkNotifPerm(); });   // back from the phone's settings
+  setTimeout(checkNotifPerm, 800);
   async function setNotify(on) {
     if (on && !(await notifPermission())) { settings.notify = false; saveSettings(); toast(t('notif_blocked'), 3500); }
     else { settings.notify = on; saveSettings(); }
