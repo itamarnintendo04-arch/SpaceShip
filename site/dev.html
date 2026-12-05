@@ -73,7 +73,7 @@
   /* coupon list */
   .cp > h3 { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-family: ui-monospace, monospace; }
   .badge2 { font-family: system-ui, sans-serif; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #334155; color: #fff; }
-  .badge2.code { background: #2563eb; } .badge2.gift { background: #16a34a; } .badge2.players { background: #9333ea; } .badge2.off { background: #475569; }
+  .badge2.code { background: #2563eb; } .badge2.gift { background: #16a34a; } .badge2.players { background: #9333ea; } .badge2.off { background: #475569; } .badge2.vdev { background: #ea580c; }
   .rw2 { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
   .rw2 span { padding: 4px 10px; border-radius: 999px; background: rgba(5,2,26,.6); font-weight: 800; font-size: 13px; }
   .rw2 img { width: 34px; height: 34px; }
@@ -163,7 +163,7 @@
     access: 'סוג הרשאה', a_code: 'כל מי שיודע את הקוד', a_code_d: 'מקלידים את הקוד במשחק', a_gift: 'מתנה לכולם', a_gift_d: 'מופיע לכל השחקנים בקודים ומתנות', a_players: 'רק שחקנים שבחרתי', a_players_d: 'רק להם, עם ההודעה', a_off: 'כבוי', a_off_d: 'אף אחד לא יכול לממש',
     players: 'שחקנים שמקבלים', players_hint: 'השחקנים שנבחרו רואים אותו בקודים ומתנות שלהם, בכל סוג הרשאה.', p_search: 'חיפוש שחקן…',
     create: 'יצירת קופון', creating: 'יוצר…', created: 'הקופון {x} נוצר! ✓', save: 'שמירה', saved: 'נשמר ✓', edit_t: 'אפשר לשנות רק את סוג ההרשאה ואת השחקנים',
-    uses: 'מומש {n} פעמים', of: 'מתוך {n}', by: 'מימשו: {x}', made: 'נוצר {x}', made_by: '✍️ נוצר ע״י {x} · {v}', made_unk: '✍️ יוצר לא ידוע (לפני שהתחלנו לשמור) · {v}', v_main: 'גרסה רגילה', no_cp: 'אין קופונים.', empty: 'הקופון ריק: צריך לתת לפחות משהו אחד',
+    uses: 'מומש {n} פעמים', of: 'מתוך {n}', by: 'מימשו: {x}', made: 'נוצר {x}', made_by: '✍️ נוצר ע״י {x} · {v}', made_unk: '✍️ יוצר לא ידוע (לפני שהתחלנו לשמור) · {v}', v_main: 'גרסה רגילה', v_dev: 'גרסת Dev', no_cp: 'אין קופונים.', empty: 'הקופון ריק: צריך לתת לפחות משהו אחד',
     e_bad_code: 'קוד לא תקין: 2-32 תווים, אותיות באנגלית, מספרים, - או _', e_code_taken: 'הקוד הזה כבר קיים', e_no_player: 'אין שחקן כזה: {x}', e_bad_amount: 'כמות לא תקינה', e_dev_denied: 'השרת עוד לא מכיר את המפתח של האתר (צריך לפתוח את /api/dev/claim פעם אחת)', e_other: 'שגיאה: {x}'
   } : {
     sub: 'The private development area · repository admins and testers', gate: 'To enter the development area, sign in with a GitHub account that is an Admin of the SpaceShip repository.',
@@ -193,7 +193,7 @@
     access: 'Access', a_code: 'Anyone with the code', a_code_d: 'They type the code in the game', a_gift: 'A gift for everyone', a_gift_d: 'Shows up for every player in Codes & gifts', a_players: 'Only players I choose', a_players_d: 'Only them, with the message', a_off: 'Off', a_off_d: 'Nobody can redeem it',
     players: 'Players who get it', players_hint: 'The chosen players see it in their Codes & gifts, whatever the access.', p_search: 'Search a player…',
     create: 'Create coupon', creating: 'Creating…', created: 'Coupon {x} created! ✓', save: 'Save', saved: 'Saved ✓', edit_t: 'Only the access and the players can change',
-    uses: 'Redeemed {n} times', of: 'of {n}', by: 'Redeemed by: {x}', made: 'Created {x}', made_by: '✍️ Created by {x} · {v}', made_unk: '✍️ Creator unknown (made before we started saving it) · {v}', v_main: 'regular version', no_cp: 'No coupons.', empty: 'The coupon is empty: give at least one thing',
+    uses: 'Redeemed {n} times', of: 'of {n}', by: 'Redeemed by: {x}', made: 'Created {x}', made_by: '✍️ Created by {x} · {v}', made_unk: '✍️ Creator unknown (made before we started saving it) · {v}', v_main: 'regular version', v_dev: 'Dev version', no_cp: 'No coupons.', empty: 'The coupon is empty: give at least one thing',
     e_bad_code: 'Bad code: 2-32 characters, English letters, numbers, - or _', e_code_taken: 'This code already exists', e_no_player: 'No such player: {x}', e_bad_amount: 'Bad amount', e_dev_denied: 'The database does not know the website key yet (open /api/dev/claim once)', e_other: 'Error: {x}'
   };
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
@@ -275,7 +275,7 @@
   function fmtD(x) { return new Date(x).toLocaleString(he ? 'he' : 'en', { dateStyle: 'short', timeStyle: 'short' }); }
   function loadLockPlayers() {
     var sel = $('lock-p'); if (!sel) return;
-    api('GET').then(function (d) { players = d.players || []; coupons = d.coupons || [];
+    api('GET').then(function (d) { players = d.players || []; devPlayers = d.dev_players || []; coupons = d.coupons || [];
       sel.innerHTML = '<option value="">' + T.lock_any + '</option>' + players.map(function (p) { return '<option value="' + esc(p.handle) + '">' + esc(p.name) + ' (@' + esc(p.handle) + ')</option>'; }).join('');
     }).catch(function () {});
   }
@@ -450,14 +450,14 @@
   function fmt(n) { n = Number(n) || 0; if (Math.abs(n) < 1e6) return n.toLocaleString(); try { return new Intl.NumberFormat(he ? 'he' : 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch (e) { return String(n); } }
 
   // ---------- the coupon maker ----------
-  var players = [], coupons = [];
+  var players = [], devPlayers = [], coupons = [];
   var form = { ships: [], players: [], access: 'code', designOn: false, pq: '' };
   var spec = { shape: 'arrow', body: '#d7e3ff', accent: '#3b82f6', glow: '#60a5fa', aura: null, fx: null, gun: 'laser', mirror: true, stickers: [] };
   var ACCESS = ['code', 'gift', 'players', 'off'];
   function opts(list, cur, label) { return list.map(function (v) { return '<option value="' + (v == null ? '' : v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v == null ? T.none_o : label ? label(v) : v) + '</option>'; }).join(''); }
-  function playerChips(sel, query, attr) {
+  function playerChips(sel, query, attr, list) {
     var ql = (query || '').toLowerCase().replace(/^@/, '');
-    return players.filter(function (p) { return !ql || p.handle.toLowerCase().indexOf(ql) >= 0 || String(p.name || '').toLowerCase().indexOf(ql) >= 0 || sel.indexOf(p.handle) >= 0; })
+    return (list || players).filter(function (p) { return !ql || p.handle.toLowerCase().indexOf(ql) >= 0 || String(p.name || '').toLowerCase().indexOf(ql) >= 0 || sel.indexOf(p.handle) >= 0; })
       .map(function (p) { return '<button type="button" class="chip2' + (sel.indexOf(p.handle) >= 0 ? ' on' : '') + '" ' + attr + '="' + esc(p.handle) + '">' + esc(p.name) + ' <span style="opacity:.7" dir="ltr">@' + esc(p.handle) + '</span></button>'; }).join('');
   }
   function accessBoxes(name, cur) {
@@ -660,26 +660,28 @@
   // ---------- every coupon (only the access and the players can change) ----------
   function loadCoupons() {
     $('cps').innerHTML = '<p style="color:var(--muted)">' + T.loading + '</p>';
-    return api('GET').then(function (d) { players = d.players || []; coupons = d.coupons || []; if ($('m-players')) $('m-players').innerHTML = playerChips(form.players, form.pq, 'data-mp'); drawCoupons(); })
+    return api('GET').then(function (d) { players = d.players || []; devPlayers = d.dev_players || []; coupons = d.coupons || []; if ($('m-players')) $('m-players').innerHTML = playerChips(form.players, form.pq, 'data-mp'); drawCoupons(); })
       .catch(function (e) { $('cps').innerHTML = '<p class="err">' + esc(errMsg(e.message)) + '</p>'; });
   }
-  var edits = {};   // code -> { access, players, pq }
+  var edits = {};   // 'main:CODE' / 'dev:CODE' -> { access, players, pq }
+  var ckey = function (c) { return (c.srv || 'main') + ':' + c.code; };
+  var plOf = function (k) { return k.indexOf('dev:') === 0 ? devPlayers : players; };
   function couponCard(c) {
-    var e = edits[c.code] || (edits[c.code] = { access: c.access, players: (c.players || []).slice(), pq: '' });
+    var k = ckey(c), e = edits[k] || (edits[k] = { access: c.access, players: (c.players || []).slice(), pq: '' });
     var ships = (c.ships && c.ships.length ? c.ships : c.ship ? [c.ship] : []);
     var des = '';
     if (c.design) { Art.addCustom('__cp_' + c.code, c.design, c.design_name); try { des = '<img src="' + Art.shipPreview('__cp_' + c.code, 72) + '" title="' + esc(c.design_name) + '" alt="">🎨 ' + esc(c.design_name || ''); } catch (x) {} }
-    return '<div class="cp" data-cp="' + esc(c.code) + '"><h3>' + esc(c.code) + ' <span class="badge2 ' + c.access + '">' + T['a_' + c.access] + '</span></h3>' +
+    return '<div class="cp" data-cp="' + esc(k) + '"><h3>' + esc(c.code) + ' <span class="badge2 ' + c.access + '">' + T['a_' + c.access] + '</span>' + (c.srv === 'dev' ? ' <span class="badge2 vdev">🧪 Dev</span>' : '') + '</h3>' +
       '<div class="rw2">' + (c.coins ? '<span>🪙 ' + fmt(c.coins) + '</span>' : '') + (c.gems ? '<span>💎 ' + fmt(c.gems) + '</span>' : '') +
         (c.world ? '<span>🌌 ' + esc(c.world) + '</span>' : '') + ships.map(function (s) { return '<img src="' + shipImg(s, 72) + '" title="' + esc(shipName(s)) + '" alt="">'; }).join('') + des + '</div>' +
       (c.note ? '<div class="note" dir="auto">' + esc(c.note) + '</div>' : '') +
       (c.offer ? '<div class="note">🛒 ' + esc(offerLabel(c.offer)) + '</div>' : '') +
       '<div class="meta">' + tr('uses', { n: c.uses || 0 }) + (c.max_uses ? ' ' + tr('of', { n: c.max_uses }) : '') + ' · ' + tr('made', { x: new Date(c.created_at).toLocaleDateString(he ? 'he' : 'en') }) +
-        '<br>' + (c.created_by ? tr('made_by', { x: esc(c.created_by), v: T.v_main }) : tr('made_unk', { v: T.v_main })) +
+        '<br>' + (c.created_by ? tr('made_by', { x: esc(c.created_by), v: c.srv === 'dev' ? T.v_dev : T.v_main }) : tr('made_unk', { v: c.srv === 'dev' ? T.v_dev : T.v_main })) +
         (c.redeemed && c.redeemed.length ? '<br>' + tr('by', { x: c.redeemed.map(function (h) { return '@' + esc(h); }).join(', ') }) : '') + '</div>' +
-      '<div class="edit"><div class="hint" style="margin-bottom:8px">✏️ ' + T.edit_t + '</div>' + accessBoxes('a-' + c.code, e.access) +
-        '<h3>👥 ' + T.players + '</h3><input class="in search" data-pq="' + esc(c.code) + '" placeholder="' + esc(T.p_search) + '" value="' + esc(e.pq) + '"><div class="chips2" data-plist="' + esc(c.code) + '">' + playerChips(e.players, e.pq, 'data-cpp') + '</div>' +
-        '<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="sm" data-save="' + esc(c.code) + '">' + T.save + '</button><span data-st2="' + esc(c.code) + '"></span></div></div></div>';
+      '<div class="edit"><div class="hint" style="margin-bottom:8px">✏️ ' + T.edit_t + '</div>' + accessBoxes('a-' + k, e.access) +
+        '<h3>👥 ' + T.players + '</h3><input class="in search" data-pq="' + esc(k) + '" placeholder="' + esc(T.p_search) + '" value="' + esc(e.pq) + '"><div class="chips2" data-plist="' + esc(k) + '">' + playerChips(e.players, e.pq, 'data-cpp', plOf(k)) + '</div>' +
+        '<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="sm" data-save="' + esc(k) + '">' + T.save + '</button><span data-st2="' + esc(k) + '"></span></div></div></div>';
   }
   function drawCoupons() {
     var ql = $('cp-search').value.trim().toLowerCase().replace(/^@/, '');
@@ -690,15 +692,15 @@
   var cps = $('cps');
   cps.addEventListener('change', function (ev) { var t = ev.target; if (t.type === 'radio' && t.name.indexOf('a-') === 0) { edits[t.name.slice(2)].access = t.value; } });
   cps.addEventListener('input', function (ev) { var t = ev.target; if (!t.dataset.pq) return; var code = t.dataset.pq; edits[code].pq = t.value;
-    cps.querySelector('[data-plist="' + CSS.escape(code) + '"]').innerHTML = playerChips(edits[code].players, t.value, 'data-cpp'); });
+    cps.querySelector('[data-plist="' + CSS.escape(code) + '"]').innerHTML = playerChips(edits[code].players, t.value, 'data-cpp', plOf(code)); });
   cps.addEventListener('click', function (ev) {
     var p = ev.target.closest('[data-cpp]');
     if (p) { var code = p.closest('[data-cp]').dataset.cp, e = edits[code], h = p.dataset.cpp, i = e.players.indexOf(h); if (i >= 0) e.players.splice(i, 1); else e.players.push(h); p.classList.toggle('on', i < 0); return; }
     var s = ev.target.closest('[data-save]'); if (!s) return;
     var c = s.dataset.save, ed = edits[c], st = cps.querySelector('[data-st2="' + CSS.escape(c) + '"]');
     s.disabled = true; st.className = ''; st.textContent = '…';
-    api('PATCH', { code: c, access: ed.access, players: ed.players }).then(function () {
-      var cp = coupons.find(function (x) { return x.code === c; }); cp.access = ed.access; cp.players = ed.players.slice();
+    api('PATCH', { code: c.slice(c.indexOf(':') + 1), server: c.split(':')[0], access: ed.access, players: ed.players }).then(function () {
+      var cp = coupons.find(function (x) { return ckey(x) === c; }); cp.access = ed.access; cp.players = ed.players.slice();
       st.className = 'ok'; st.textContent = T.saved;
       var b = cps.querySelector('[data-cp="' + CSS.escape(c) + '"] .badge2'); b.className = 'badge2 ' + ed.access; b.textContent = T['a_' + ed.access];
     }).catch(function (e) { st.className = 'err'; st.textContent = errMsg(e.message); }).then(function () { s.disabled = false; });
