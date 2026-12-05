@@ -74,6 +74,20 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
   $('yr').textContent = new Date().getFullYear();
   document.querySelectorAll('.yr').forEach(e => { e.textContent = new Date().getFullYear(); });
+  // a hidden way in: the year at the bottom, then "SpaceShip" (the top or the bottom), then world 2 opens /dev (it still asks to sign in)
+  (() => {
+    let step = 0, at = 0;
+    const STEPS = ['.copy .yr', '.brand, .foot span', '.world.w2'];
+    document.addEventListener('click', (e) => {
+      if (Date.now() - at > 20000) step = 0;   // 20 seconds for the whole code
+      if (e.target.closest(STEPS[step])) {
+        at = Date.now(); step++;
+        if (step === 1 || step === 2) e.preventDefault();   // stay where you are (the logo would scroll to the top)
+        if (step === STEPS.length) { step = 0; location.href = '/dev'; }
+      } else if (e.target.closest(STEPS[0])) { step = 1; at = Date.now(); }
+      else step = 0;
+    }, true);
+  })();
   apply();
   // older versions: every earlier release, each with its files (iPhone: the .ipa only)
   var olds = null;   // var: apply() may draw the list before this line runs
