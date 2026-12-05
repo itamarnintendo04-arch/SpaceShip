@@ -163,7 +163,7 @@
     access: 'סוג הרשאה', a_code: 'כל מי שיודע את הקוד', a_code_d: 'מקלידים את הקוד במשחק', a_gift: 'מתנה לכולם', a_gift_d: 'מופיע לכל השחקנים בקודים ומתנות', a_players: 'רק שחקנים שבחרתי', a_players_d: 'רק להם, עם ההודעה', a_off: 'כבוי', a_off_d: 'אף אחד לא יכול לממש',
     players: 'שחקנים שמקבלים', players_hint: 'השחקנים שנבחרו רואים אותו בקודים ומתנות שלהם, בכל סוג הרשאה.', p_search: 'חיפוש שחקן…',
     create: 'יצירת קופון', creating: 'יוצר…', created: 'הקופון {x} נוצר! ✓', save: 'שמירה', saved: 'נשמר ✓', edit_t: 'אפשר לשנות רק את סוג ההרשאה ואת השחקנים',
-    uses: 'מומש {n} פעמים', of: 'מתוך {n}', by: 'מימשו: {x}', made: 'נוצר {x}', no_cp: 'אין קופונים.', empty: 'הקופון ריק: צריך לתת לפחות משהו אחד',
+    uses: 'מומש {n} פעמים', of: 'מתוך {n}', by: 'מימשו: {x}', made: 'נוצר {x}', made_by: '✍️ נוצר ע״י {x} · {v}', made_unk: '✍️ יוצר לא ידוע (לפני שהתחלנו לשמור) · {v}', v_main: 'גרסה רגילה', no_cp: 'אין קופונים.', empty: 'הקופון ריק: צריך לתת לפחות משהו אחד',
     e_bad_code: 'קוד לא תקין: 2-32 תווים, אותיות באנגלית, מספרים, - או _', e_code_taken: 'הקוד הזה כבר קיים', e_no_player: 'אין שחקן כזה: {x}', e_bad_amount: 'כמות לא תקינה', e_dev_denied: 'השרת עוד לא מכיר את המפתח של האתר (צריך לפתוח את /api/dev/claim פעם אחת)', e_other: 'שגיאה: {x}'
   } : {
     sub: 'The private development area · repository admins and testers', gate: 'To enter the development area, sign in with a GitHub account that is an Admin of the SpaceShip repository.',
@@ -193,7 +193,7 @@
     access: 'Access', a_code: 'Anyone with the code', a_code_d: 'They type the code in the game', a_gift: 'A gift for everyone', a_gift_d: 'Shows up for every player in Codes & gifts', a_players: 'Only players I choose', a_players_d: 'Only them, with the message', a_off: 'Off', a_off_d: 'Nobody can redeem it',
     players: 'Players who get it', players_hint: 'The chosen players see it in their Codes & gifts, whatever the access.', p_search: 'Search a player…',
     create: 'Create coupon', creating: 'Creating…', created: 'Coupon {x} created! ✓', save: 'Save', saved: 'Saved ✓', edit_t: 'Only the access and the players can change',
-    uses: 'Redeemed {n} times', of: 'of {n}', by: 'Redeemed by: {x}', made: 'Created {x}', no_cp: 'No coupons.', empty: 'The coupon is empty: give at least one thing',
+    uses: 'Redeemed {n} times', of: 'of {n}', by: 'Redeemed by: {x}', made: 'Created {x}', made_by: '✍️ Created by {x} · {v}', made_unk: '✍️ Creator unknown (made before we started saving it) · {v}', v_main: 'regular version', no_cp: 'No coupons.', empty: 'The coupon is empty: give at least one thing',
     e_bad_code: 'Bad code: 2-32 characters, English letters, numbers, - or _', e_code_taken: 'This code already exists', e_no_player: 'No such player: {x}', e_bad_amount: 'Bad amount', e_dev_denied: 'The database does not know the website key yet (open /api/dev/claim once)', e_other: 'Error: {x}'
   };
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
@@ -675,6 +675,7 @@
       (c.note ? '<div class="note" dir="auto">' + esc(c.note) + '</div>' : '') +
       (c.offer ? '<div class="note">🛒 ' + esc(offerLabel(c.offer)) + '</div>' : '') +
       '<div class="meta">' + tr('uses', { n: c.uses || 0 }) + (c.max_uses ? ' ' + tr('of', { n: c.max_uses }) : '') + ' · ' + tr('made', { x: new Date(c.created_at).toLocaleDateString(he ? 'he' : 'en') }) +
+        '<br>' + (c.created_by ? tr('made_by', { x: esc(c.created_by), v: T.v_main }) : tr('made_unk', { v: T.v_main })) +
         (c.redeemed && c.redeemed.length ? '<br>' + tr('by', { x: c.redeemed.map(function (h) { return '@' + esc(h); }).join(', ') }) : '') + '</div>' +
       '<div class="edit"><div class="hint" style="margin-bottom:8px">✏️ ' + T.edit_t + '</div>' + accessBoxes('a-' + c.code, e.access) +
         '<h3>👥 ' + T.players + '</h3><input class="in search" data-pq="' + esc(c.code) + '" placeholder="' + esc(T.p_search) + '" value="' + esc(e.pq) + '"><div class="chips2" data-plist="' + esc(c.code) + '">' + playerChips(e.players, e.pq, 'data-cpp') + '</div>' +

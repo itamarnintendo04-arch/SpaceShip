@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
     let coupon = null;
     if (give.kind === 'gift' || give.kind === 'code') {
       const code = String(give.code || '').trim().toUpperCase() || 'SHIP' + crypto.randomBytes(3).toString('hex').toUpperCase();
-      coupon = await rpc('dev_coupon_create', { p: { code, ships: [made.id], access: give.kind, note: give.note || '', max_uses: null, players: [] } }, db);
+      coupon = await rpc('dev_coupon_create', { p: { code, ships: [made.id], access: give.kind, note: give.note || '', max_uses: null, players: [], by: s.l } }, db);
     }
     await devLog(s.l, roleOf(s), 'ship', `${made.id} · ${db} · ${ship.mode === 'shop' ? 'shop ' + (ship.gems ? '💎' + ship.gems : '🪙' + ship.price) : give.kind || 'coupon'}${coupon ? ' · ' + coupon.code : ''}`);
     return send(200, { id: made.id, coupon: coupon && coupon.code });

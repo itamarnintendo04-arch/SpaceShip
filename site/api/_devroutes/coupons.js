@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') return send(200, await rpc('dev_coupons'));
     const b = await readBody(req);
-    if (req.method === 'POST') { const r = await rpc('dev_coupon_create', { p: b }); await devLog(s.l, roleOf(s), 'coupon', `${r.code} · ${b.access || 'code'} · 🪙${b.coins || 0} 💎${b.gems || 0}${(b.ships || []).length ? ' · ' + b.ships.join(',') : ''}${(b.players || []).length ? ' → ' + b.players.join(',') : ''}`); return send(200, r); }
+    if (req.method === 'POST') { b.by = s.l; const r = await rpc('dev_coupon_create', { p: b }); await devLog(s.l, roleOf(s), 'coupon', `${r.code} · ${b.access || 'code'} · 🪙${b.coins || 0} 💎${b.gems || 0}${(b.ships || []).length ? ' · ' + b.ships.join(',') : ''}${(b.players || []).length ? ' → ' + b.players.join(',') : ''}`); return send(200, r); }
     if (req.method === 'PATCH') await devLog(s.l, roleOf(s), 'coupon_edit', `${b.code} · ${b.access}${(b.players || []).length ? ' → ' + b.players.join(',') : ''}`);
     if (req.method === 'PATCH') return send(200, await rpc('dev_coupon_update', { p_code: String(b.code || ''), p_access: String(b.access || ''),
       p_players: Array.isArray(b.players) ? b.players.map(String).slice(0, 500) : [] }));
