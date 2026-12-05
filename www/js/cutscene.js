@@ -3,7 +3,7 @@
 //                                    his head hits the launch button and the ship (the player's current one) takes off
 //   Cutscene.ship(ship, T, name)     a new ship: hangar, spotlight, the ship rises on a platform
 //   Cutscene.warp(ship, T, o)        moving to another world: a hyperspace jump into the world's colours
-// Every scene can be skipped (Skip button / tap), except the studio logo. Scenes queue, so several can be asked for at once.
+// Every scene can be skipped (Skip button / tap) and rewound 3 seconds (⏪), except the studio logo. Scenes queue, so several can be asked for at once.
 (function () {
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -24,13 +24,16 @@
       wrap.className = 'cutscene';
       const cv = document.createElement('canvas');
       const btn = document.createElement('button'); btn.className = 'cs-skip'; btn.textContent = skipText;
-      if (noSkip) wrap.append(cv); else wrap.append(cv, btn); document.body.appendChild(wrap);
+      const back = document.createElement('button'); back.className = 'cs-back'; back.textContent = '⏪ 3s'; back.setAttribute('aria-label', '-3s');
+      if (noSkip) wrap.append(cv); else wrap.append(cv, back, btn); document.body.appendChild(wrap);
       const ctx = cv.getContext('2d'); let W, H, dpr, done = false, t0 = performance.now(), raf;
       const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; };
       size(); addEventListener('resize', size);
       const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener('resize', size);
         wrap.classList.add('out'); setTimeout(() => { wrap.remove(); resolve(); }, 260); };
       btn.onclick = e => { e.stopPropagation(); end(); };
+      // back 3 seconds (not before the start); a tap on it never closes the scene
+      back.onclick = e => { e.stopPropagation(); t0 = Math.min(performance.now(), t0 + 3000); };
       if (tapToClose) wrap.onclick = () => { if ((performance.now() - t0) / 1000 > tapToClose) end(); };
       const frame = now => {
         if (done) return;
@@ -71,9 +74,11 @@
     ctx.save(); ctx.globalAlpha = alpha;
     const fs = Math.max(15, Math.min(22, W / 22)); ctx.font = `700 ${fs}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; textDir(ctx);
-    const w = Math.min(W - 32, ctx.measureText(txt).width + 36);
-    ctx.fillStyle = 'rgba(5,2,26,.72)'; roundRect(ctx, (W - w) / 2, H - 92, w, fs + 22, 14); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H - 92 + (fs + 22) / 2, W - 48); ctx.restore();
+    // no box behind the words: a dark outline and a soft shadow keep them readable over any scene
+    const y = H - 92 + (fs + 22) / 2;
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, fs * 0.22); ctx.strokeStyle = 'rgba(5,2,26,.9)';
+    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8; ctx.strokeText(txt, W / 2, y, W - 48);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, y, W - 48); ctx.restore();
   }
   function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
