@@ -82,6 +82,8 @@ h2 { font-size: clamp(30px, 5vw, 42px); font-weight: 900; margin: 0 0 8px; text-
 .c1 { background: linear-gradient(135deg, #0891b2, #4c1d95); } .c2 { background: linear-gradient(135deg, #ca8a04, #be185d); }
 .c3 { background: linear-gradient(135deg, #7c3aed, #db2777); } .c4 { background: linear-gradient(135deg, #059669, #0e7490); }
 .c5 { background: linear-gradient(135deg, #ea580c, #b91c1c); } .c6 { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+.c7 { background: linear-gradient(135deg, #4285f4, #34a853); } .c8 { background: linear-gradient(135deg, #f59e0b, #dc2626); }
+.c9 { background: linear-gradient(135deg, #14b8a6, #6366f1); } .c10 { background: linear-gradient(135deg, #eab308, #a16207); }
 
 /* worlds */
 .worlds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }

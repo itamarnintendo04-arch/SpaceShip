@@ -20,10 +20,9 @@
   const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   const PLATFORM = window.SS_PLATFORM || (NATIVE ? 'mobile' : 'web');
   const DESKTOP = PLATFORM === 'desktop' || (!NATIVE && matchMedia('(pointer: fine)').matches && innerWidth >= 900);
-  // ONE switch for the features still in testing (Google sign-in, quests, companion, weekly tournament, picture loading screen):
-  // on in SpaceShip Dev only. To give them to everyone, change it to: var LAUNCH_ON = true;
-  // the public beta (window.SS_BETA, e.g. "1.1.95 Beta 3") has them on too, like SpaceShip Dev
-  var LAUNCH_ON = !!window.SS_DEV || !!window.SS_BETA;
+  // ONE switch for the features launched in 1.1.95 (Google sign-in, quests, companion, weekly tournament, picture loading screen):
+  // now on for everyone (until 1.1.94 they were in SpaceShip Dev and the public beta only). The demo still turns them off below.
+  var LAUNCH_ON = true;
   if (window.SS_BETA) { document.documentElement.classList.add('is-beta');
     const tag = () => { const b = document.createElement('div'); b.className = 'beta-tag'; b.textContent = 'BETA'; b.title = String(window.SS_BETA); document.body.appendChild(b); };
     if (document.body) tag(); else document.addEventListener('DOMContentLoaded', tag); }
