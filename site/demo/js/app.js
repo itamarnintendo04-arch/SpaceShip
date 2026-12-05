@@ -89,7 +89,9 @@
   // music: on by default at 60%, change in Settings (1-100%)
   if (settings.music === undefined) settings.music = true;
   if (!settings.musicVol) settings.musicVol = 60;
-  Music.setEnabled(settings.music); Music.setVolume(settings.musicVol);
+  // the mute button (settings.sound off) silences everything: the effects and the music (the music setting itself is kept)
+  const musicOn = () => Music.setEnabled(settings.music && settings.sound);
+  musicOn(); Music.setVolume(settings.musicVol);
   // browsers start audio only after a tap / key press
   const unlockAudio = () => Music.unlock();
   addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
@@ -551,7 +553,7 @@
     });
   });
   $('#t-orient').addEventListener('click', () => { settings.orientation = settings.orientation === 'landscape' ? 'portrait' : 'landscape'; saveSettings(); renderMenu(); toast(settings.orientation === 'landscape' ? t('toast_land') : t('toast_port')); });
-  $('#t-sound').addEventListener('click', () => { settings.sound = Sfx.on = !settings.sound; saveSettings(); renderMenu(); });
+  $('#t-sound').addEventListener('click', () => { settings.sound = Sfx.on = !settings.sound; saveSettings(); musicOn(); if (settings.sound) Music.unlock(); renderMenu(); });
   $('#t-lang').addEventListener('click', pickLanguage);
   $('#t-settings').addEventListener('click', () => { if (user) openSettings(); });
   $('#t-notif').addEventListener('click', () => setNotify(!settings.notify));
@@ -663,11 +665,11 @@
       on('#s-devices', devicesBox);
       on('#s-support', () => { closeModal(); openSupport(); });
       on('#s-watch', () => { closeModal(); Sfx.init(); Cutscene.intro(user.data.skin, t); });
-      on('#s-music', () => { settings.music = !settings.music; saveSettings(); Music.setEnabled(settings.music); Music.unlock(); openSettings(); });
+      on('#s-music', () => { settings.music = !settings.music; saveSettings(); musicOn(); Music.unlock(); openSettings(); });
       const vol = m.querySelector('#s-vol');
       vol.oninput = () => { settings.musicVol = +vol.value; m.querySelector('#s-vol-n').textContent = vol.value + '%'; Music.setVolume(settings.musicVol); };
       vol.onchange = saveSettings;
-      on('#s-sound', () => { settings.sound = Sfx.on = !settings.sound; saveSettings(); openSettings(); });
+      on('#s-sound', () => { settings.sound = Sfx.on = !settings.sound; saveSettings(); musicOn(); if (settings.sound) Music.unlock(); openSettings(); });
       on('#s-orient', () => { settings.orientation = settings.orientation === 'landscape' ? 'portrait' : 'landscape'; saveSettings(); openSettings(); });
       on('#s-notif', async () => { await setNotify(!settings.notify); openSettings(); });
       on('#s-email', () => emailFlow('add'));
@@ -1969,14 +1971,14 @@
     modal(`<h2>${t('paused')}</h2><button class="btn primary big" id="p-res">${t('resume')}</button>${game.arena ? '' : `<button class="btn" id="p-restart">${t('restart')}</button>`}<button class="btn ghost" id="p-quit">${t('to_menu')}</button>`, m => {
       m.querySelector('#p-res').onclick = () => { closeModal(); game.paused = false; game.last = performance.now(); };
       if (m.querySelector('#p-restart')) m.querySelector('#p-restart').onclick = () => { const g = game; startGame({ mode: g.mode, level: g.level, world: g.galN, secret: g.secret, local2: g.local2, _cs: 1 }); };
-      m.querySelector('#p-quit').onclick = () => { closeModal(); stopGame(); show(game ? 'menu' : 'levels', false); };
+      m.querySelector('#p-quit').onclick = () => { closeModal(); stopGame(); history = []; show('menu', false); };   // the button says "Back to menu"
     });
   }
   $('#g-pause').addEventListener('click', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden && game && !game.coop && !game.paused && !game.over) pause(); });
   if (Cap.App) Cap.App.addListener('backButton', () => {
-    if (!$('#modal').classList.contains('hidden')) { if (game && game.paused) { closeModal(); game.paused = false; game.last = performance.now(); } else closeModal(); return; }
-    if (current === 'game') return pause();
+    if (!$('#modal').classList.contains('hidden')) { if (game && game.paused) { closeModal(); game.paused = false; game.last = performance.now(); } else { closeModal(); if (current === 'game' && !game) { history = []; show('menu', false); } } return; }
+    if (current === 'game') { if (game) return pause(); history = []; return show('menu', false); }   // after a round (no game left): to the menu
     if (current === 'menu' || current === 'register') return Cap.App.exitApp();
     back();
   });
@@ -2055,7 +2057,7 @@
       ${evCoins || evGems ? `<div class="ev-won">${Art.icon('gift')} ${t('ev_bonus')}: ${evCoins ? `+${evCoins} ${Art.icon('coin')}` : ''} ${evGems ? `+${evGems} ${Art.icon('gem')}` : ''}</div>` : ''}
       <div class="muted small">${t('collected_bonus', { a: r.collected, b: r.bonus })}</div>${buttons}`, m => {
       const on = (id, f) => { const b = m.querySelector(id); if (b) b.onclick = f; };
-      on('#e-next', () => startGame(sec ? { mode: 'level', level: 1, secret: { w: sec.w, k: sec.k + 1 } }
+      on('#e-next', () => startGame(sec ? { mode: 'level', level: 1, secret: { w: sec.w, k: sec.k + 1 }, local2 }
         : r.level < LEVELS ? { mode: 'level', level: r.level + 1, world: wld, local2 } : { mode: 'level', level: 1, world: wld + 1, local2 }));
       on('#e-retry', () => r.mode === 'arena' ? arenaBox() : startGame({ mode: r.mode, level: r.level, world: wld, local2, secret: sec }));
       on('#e-shop', () => { closeModal(); history = ['menu']; show('shop', false); });
@@ -2905,7 +2907,7 @@
   }
   $('#m-arena').addEventListener('click', () => { Sfx.init(); arenaBox(); });
 
-  // ---------- Daily quests (still in testing: only SpaceShip Dev) ----------
+  // ---------- Daily quests (for everyone since 1.1.95) ----------
   // 3 quests a day from the server; every round reports what happened (kills, coins, wins...), the server keeps the progress
   // and pays the rewards. Finishing all 3 opens the daily chest (diamonds that grow with the streak).
   var QUESTS_ON = LAUNCH_ON;
@@ -2963,7 +2965,7 @@
   }
   $('#m-quests').addEventListener('click', () => { Sfx.init(); questsBox(); });
 
-  // ---------- Weekly tournament (still in testing: only SpaceShip Dev) ----------
+  // ---------- Weekly tournament (for everyone since 1.1.95) ----------
   // The best Endless score of the week (Monday-Sunday UTC) wins; every Endless game counts. Last week's prize is collected here.
   var TOURNEY_ON = LAUNCH_ON;
   var tourney = null, tourneyAt = 0;   // var: the menu may draw before this line runs
