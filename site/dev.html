@@ -451,7 +451,8 @@
 
   // ---------- the coupon maker ----------
   var players = [], devPlayers = [], coupons = [];
-  var form = { ships: [], players: [], access: 'code', designOn: false, pq: '' };
+  var form = { server: 'main', ships: [], players: [], access: 'code', designOn: false, pq: '' };
+  var formPlayers = function () { return form.server === 'dev' ? devPlayers : players; };
   var spec = { shape: 'arrow', body: '#d7e3ff', accent: '#3b82f6', glow: '#60a5fa', aura: null, fx: null, gun: 'laser', mirror: true, stickers: [] };
   var ACCESS = ['code', 'gift', 'players', 'off'];
   function opts(list, cur, label) { return list.map(function (v) { return '<option value="' + (v == null ? '' : v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v == null ? T.none_o : label ? label(v) : v) + '</option>'; }).join(''); }
@@ -484,6 +485,7 @@
   function drawMaker() {
     var el = $('maker');
     el.innerHTML = '<h2>✨ ' + T.maker + '</h2>' +
+      '<h3>' + T.sm_server + '</h3>' + radios('m-server', [['main', T.sm_main], ['dev', T.sm_dev]], form.server) +
       '<div class="row2"><label class="f">' + T.code + '<div style="display:flex;gap:6px"><input id="m-code" maxlength="32" dir="ltr" autocapitalize="characters" style="text-transform:uppercase"><button type="button" class="sm" id="m-rand" style="margin-top:5px">' + T.random + '</button></div></label>' +
       '<label class="f">' + T.max + '<input id="m-max" type="number" min="1" dir="ltr"></label></div>' +
       '<div class="row2" style="margin-top:10px"><label class="f">🪙 ' + T.coins + '<input id="m-coins" dir="ltr" placeholder="0"></label><label class="f">💎 ' + T.gems + '<input id="m-gems" dir="ltr" placeholder="0"></label></div>' +
@@ -506,7 +508,8 @@
       if (i >= 0) form.ships.splice(i, 1); else form.ships.push(id); b.classList.toggle('on', i < 0); picked(); };
     $('m-des-on').onchange = function () { form.designOn = this.checked; $('m-des').hidden = !this.checked; if (this.checked) drawDesigner(); };
     el.querySelectorAll('input[name=m-access]').forEach(function (r) { r.onchange = function () { form.access = r.value; }; });
-    var drawP = function () { $('m-players').innerHTML = playerChips(form.players, form.pq, 'data-mp'); };
+    var drawP = function () { $('m-players').innerHTML = playerChips(form.players, form.pq, 'data-mp', formPlayers()); };
+    el.querySelectorAll('input[name=m-server]').forEach(function (r) { r.onchange = function () { form.server = r.value; form.players = []; drawP(); }; });
     $('m-psearch').oninput = function () { form.pq = this.value; drawP(); };
     $('m-players').onclick = function (e) { var b = e.target.closest('[data-mp]'); if (!b) return; var h = b.dataset.mp, i = form.players.indexOf(h); if (i >= 0) form.players.splice(i, 1); else form.players.push(h); drawP(); };
     drawP();
@@ -579,12 +582,12 @@
   function create() {
     var st = $('m-st'), go = $('m-go'), coins = parseAmt($('m-coins').value), gems = parseAmt($('m-gems').value);
     if (isNaN(coins) || isNaN(gems)) { st.className = 'err'; st.textContent = T.e_bad_amount; return; }
-    var body = { code: $('m-code').value.trim().toUpperCase(), coins: coins, gems: gems, ships: form.ships, note: $('m-note').value,
+    var body = { server: form.server, code: $('m-code').value.trim().toUpperCase(), coins: coins, gems: gems, ships: form.ships, note: $('m-note').value,
       max_uses: +$('m-max').value || null, access: form.access, players: form.players, offer: $('m-offer').value || null };
     if (form.designOn) { body.design = JSON.parse(JSON.stringify(spec)); body.design_name = $('d-name').value; }
     go.disabled = true; st.className = ''; st.textContent = T.creating;
     api('POST', body).then(function (r) {
-      st.className = 'ok'; st.textContent = tr('created', { x: r.code });
+      st.className = 'ok'; st.textContent = tr('created', { x: r.code + (form.server === 'dev' ? ' · 🧪 Dev' : '') });
       form.ships = []; form.players = []; form.designOn = false; spec.stickers = [];
       setTimeout(function () { drawMaker(); $('m-st').className = 'ok'; $('m-st').textContent = tr('created', { x: r.code }); }, 50);
       loadCoupons();
@@ -660,7 +663,7 @@
   // ---------- every coupon (only the access and the players can change) ----------
   function loadCoupons() {
     $('cps').innerHTML = '<p style="color:var(--muted)">' + T.loading + '</p>';
-    return api('GET').then(function (d) { players = d.players || []; devPlayers = d.dev_players || []; coupons = d.coupons || []; if ($('m-players')) $('m-players').innerHTML = playerChips(form.players, form.pq, 'data-mp'); drawCoupons(); })
+    return api('GET').then(function (d) { players = d.players || []; devPlayers = d.dev_players || []; coupons = d.coupons || []; if ($('m-players')) $('m-players').innerHTML = playerChips(form.players, form.pq, 'data-mp', formPlayers()); drawCoupons(); })
       .catch(function (e) { $('cps').innerHTML = '<p class="err">' + esc(errMsg(e.message)) + '</p>'; });
   }
   var edits = {};   // 'main:CODE' / 'dev:CODE' -> { access, players, pq }
