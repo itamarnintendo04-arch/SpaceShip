@@ -2149,7 +2149,18 @@
   const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
     for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; } return 0; };
   const outdated = v => !!v && IS_APP && /^\d/.test(APP_VERSION) && verCmp(APP_VERSION, v) < 0;
-  let events = [], eventsAt = 0, appCfg = {};
+  // the New Year event is built into the game: it follows the player's own clock, so it starts on January 1 at midnight
+  // in every country on its own day and lasts the whole of January (double coins, a diamond for every won level).
+  // From December 24 the menu shows it as coming soon.
+  function localEvents() {
+    const now = new Date(), y = now.getMonth() === 0 ? now.getFullYear() : now.getMonth() === 11 && now.getDate() >= 24 ? now.getFullYear() + 1 : 0;
+    if (!y) return [];
+    return [{ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
+      starts_at: new Date(y, 0, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }];
+  }
+  const evTitle = e => e.local === 'ny' ? t('ny_title', { y: e.year }) : e.title;
+  const evBody = e => e.local === 'ny' ? t('ny_body') : e.body;
+  let events = localEvents(), eventsAt = 0, appCfg = {};
   const canJoin = e => !outdated(e.min_version);
   const runningEvents = () => { const now = Date.now(); return events.filter(e => Date.parse(e.starts_at) <= now && Date.parse(e.ends_at) > now && canJoin(e)); };
   const eventBoost = () => { const ev = runningEvents(); return { mult: ev.reduce((m, e) => Math.max(m, +e.coins_mult || 1), 1), gems: ev.reduce((s, e) => s + (e.gems_per_win | 0), 0) }; };
@@ -2157,7 +2168,7 @@
     return d ? t('tl_dh', { d, h }) : h ? t('tl_hm', { h, m: m % 60 }) : t('tl_m', { m }); };
   async function loadEvents(force) {
     if (!force && Date.now() - eventsAt < 120000) { renderEvents(); return checkUpdate(); }
-    try { const info = await Net.appInfo() || {}; appCfg = info; events = info.events || []; eventsAt = Date.now(); } catch (e) { console.warn('app info', e); }
+    try { const info = await Net.appInfo() || {}; appCfg = info; events = (info.events || []).concat(localEvents()); eventsAt = Date.now(); } catch (e) { console.warn('app info', e); }
     if (events.some(e => e.min_version === 'latest')) {
       const v = await latestVersion();
       events.forEach(e => { if (e.min_version === 'latest') e.min_version = v; });   // unknown (offline): nobody is asked
@@ -2167,10 +2178,10 @@
   let liveSeen = null;   // events already live, to announce the ones that start while the game is open
   function announceStarts() {
     const live = runningEvents().map(e => e.id);
-    if (liveSeen) live.filter(id => !liveSeen.includes(id)).forEach(id => { const e = events.find(x => x.id === id); notify(t('ev_started', { x: e.title }), e.body || ''); });
+    if (liveSeen) live.filter(id => !liveSeen.includes(id)).forEach(id => { const e = events.find(x => x.id === id); notify(t('ev_started', { x: evTitle(e) }), evBody(e) || ''); });
     liveSeen = live;
   }
-  setInterval(() => { if (events.length) { announceStarts(); if (current === 'menu') renderEvents(); } }, 30000);
+  setInterval(() => { events = events.filter(e => !e.local).concat(localEvents()); if (events.length) { announceStarts(); if (current === 'menu') renderEvents(); } }, 30000);
   function renderEvents() {
     const box = $('#m-events'); if (!box) return;
     announceStarts();
@@ -2181,7 +2192,7 @@
         e.gems_per_win > 0 ? `<span class="ev-perk">${Art.icon('gem')} ${t('ev_gems', { n: e.gems_per_win })}</span>` : ''].join('');
       return `<div class="ev-card" style="--ev:${c}"><div class="ev-top"><span class="ev-tag">${live ? t('ev_live') : t('ev_soon')}</span>
         <small>${live ? t('ev_ends', { t: timeLeft(Date.parse(e.ends_at) - now) }) : t('ev_starts', { t: timeLeft(Date.parse(e.starts_at) - now) })}</small></div>
-        <b>${esc(e.title)}</b>${e.body ? `<p>${esc(e.body)}</p>` : ''}${perks ? `<div class="ev-perks">${perks}</div>` : ''}
+        <b>${esc(evTitle(e))}</b>${evBody(e) ? `<p>${esc(evBody(e))}</p>` : ''}${perks ? `<div class="ev-perks">${perks}</div>` : ''}
         ${canJoin(e) ? '' : `<div class="ev-need">${t('upd_ver', { a: esc(APP_VERSION), b: esc(e.min_version) })}</div>
         <button class="btn small primary ev-upd" data-upd="${e.id}">${Art.icon('download')} ${t('upd_join')}</button>`}</div>`;
     }).join('');
