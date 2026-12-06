@@ -2151,9 +2151,9 @@
   const outdated = v => !!v && IS_APP && /^\d/.test(APP_VERSION) && verCmp(APP_VERSION, v) < 0;
   // the New Year event is built into the game: it follows the player's own clock, so it starts on January 1 at midnight
   // in every country on its own day and lasts the whole of January (double coins, a diamond for every won level).
-  // From December 24 the menu shows it as coming soon.
+  // It is a surprise: nothing is shown before January 1 (no "coming soon").
   function localEvents() {
-    const now = new Date(), y = now.getMonth() === 0 ? now.getFullYear() : now.getMonth() === 11 && now.getDate() >= 24 ? now.getFullYear() + 1 : 0;
+    const now = new Date(), y = now.getMonth() === 0 ? now.getFullYear() : 0;
     if (!y) return [];
     return [{ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
       starts_at: new Date(y, 0, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }];
