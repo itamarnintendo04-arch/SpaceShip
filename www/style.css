@@ -615,3 +615,9 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 .dev-gate { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; background: rgba(5, 2, 26, .96); backdrop-filter: blur(6px); }
 .dev-gate .dg-card { width: min(420px, 100%); text-align: center; padding: 26px 22px; border-radius: 24px; background: #120c34; border: 2px solid #ea580c; }
 .dev-gate .dg-ic { font-size: 56px; } .dev-gate h2 { margin: 6px 0; } .dev-gate p { line-height: 1.5; }
+
+/* the New Year challenge on the event card */
+.ev-ch { display: flex; gap: 10px; align-items: center; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(250, 204, 21, .1); border: 1px dashed rgba(250, 204, 21, .45); }
+.ev-ch img { width: 52px; height: 52px; flex: none; }
+.ev-ch > div { flex: 1; min-width: 0; font-size: 13px; }
+.ev-ch .q-bar { margin: 6px 0 4px; }

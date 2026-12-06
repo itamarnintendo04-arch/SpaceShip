@@ -2029,7 +2029,7 @@
     const newWorlds = DEMO ? [] : (r.found || []).filter(id => !D.worlds.includes(id));
     D.worlds.push(...newWorlds);
     save();
-    reportQuests(r, coop); if (!coop) reportTourney(r);
+    reportQuests(r, coop); if (!coop) reportTourney(r); nyCount(r);
     // in a room the next level is chosen for the host right away (levels are played in order)
     const roomNext = coop && room && room.role === 'host' && r.win && r.mode === 'level' ? nextPick(room.pick) : null;
     if (roomNext && (roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
@@ -2160,6 +2160,27 @@
   }
   const evTitle = e => e.local === 'ny' ? t('ny_title', { y: e.year }) : e.title;
   const evBody = e => e.local === 'ny' ? t('ny_body') : e.body;
+  // the New Year challenge: destroy 2,027 enemies (any mode) while the New Year event is live, win the Happy New Year ship.
+  // Counted in the account (data.nyKills, per year), so it carries across devices.
+  const NY_GOAL = 2027, NY_SHIP = 'newyear';
+  const nyLive = () => localEvents().find(e => Date.parse(e.starts_at) <= Date.now() && Date.parse(e.ends_at) > Date.now());
+  function nyCount(r) {
+    const ev = nyLive(), D = user && user.data; if (!ev || !D || !r || !(r.kills > 0)) return;
+    const k = String(ev.year); D.nyKills = D.nyKills || {};
+    if (D.ships.includes(NY_SHIP)) return;
+    D.nyKills[k] = Math.min(NY_GOAL, (D.nyKills[k] || 0) + r.kills);
+    if (D.nyKills[k] >= NY_GOAL) {
+      D.ships.push(NY_SHIP); save();
+      setTimeout(() => { shipAnim(NY_SHIP); toast(t('ny_done'), 5000); }, 1200);
+    }
+  }
+  function nyChallengeHtml(e) {
+    if (e.local !== 'ny' || !user) return '';
+    const D = user.data, own = D.ships.includes(NY_SHIP), n = own ? NY_GOAL : ((D.nyKills || {})[String(e.year)] || 0);
+    return `<div class="ev-ch"><img src="${Art.shipPreview(NY_SHIP, 64)}" alt=""><div><b>${t('ny_ch', { n: NY_GOAL.toLocaleString() })}</b>
+      <div class="q-bar"><i style="width:${Math.round(100 * n / NY_GOAL)}%"></i></div>
+      <small dir="ltr">${own ? '✅ ' + t('ship_' + NY_SHIP) : n.toLocaleString() + ' / ' + NY_GOAL.toLocaleString()}</small></div></div>`;
+  }
   let events = localEvents(), eventsAt = 0, appCfg = {};
   const canJoin = e => !outdated(e.min_version);
   const runningEvents = () => { const now = Date.now(); return events.filter(e => Date.parse(e.starts_at) <= now && Date.parse(e.ends_at) > now && canJoin(e)); };
@@ -2192,7 +2213,7 @@
         e.gems_per_win > 0 ? `<span class="ev-perk">${Art.icon('gem')} ${t('ev_gems', { n: e.gems_per_win })}</span>` : ''].join('');
       return `<div class="ev-card" style="--ev:${c}"><div class="ev-top"><span class="ev-tag">${live ? t('ev_live') : t('ev_soon')}</span>
         <small>${live ? t('ev_ends', { t: timeLeft(Date.parse(e.ends_at) - now) }) : t('ev_starts', { t: timeLeft(Date.parse(e.starts_at) - now) })}</small></div>
-        <b>${esc(evTitle(e))}</b>${evBody(e) ? `<p>${esc(evBody(e))}</p>` : ''}${perks ? `<div class="ev-perks">${perks}</div>` : ''}
+        <b>${esc(evTitle(e))}</b>${evBody(e) ? `<p>${esc(evBody(e))}</p>` : ''}${perks ? `<div class="ev-perks">${perks}</div>` : ''}${nyChallengeHtml(e)}
         ${canJoin(e) ? '' : `<div class="ev-need">${t('upd_ver', { a: esc(APP_VERSION), b: esc(e.min_version) })}</div>
         <button class="btn small primary ev-upd" data-upd="${e.id}">${Art.icon('download')} ${t('upd_join')}</button>`}</div>`;
     }).join('');

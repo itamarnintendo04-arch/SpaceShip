@@ -104,7 +104,7 @@ Each player can use a code once. Who used what is kept in `coupon_redemptions`.
 ### Live events
 Events run from the server. Add a row to the Supabase table **`game_events`** and every player sees it within a few minutes, with no new build. Every event is **scheduled**: `starts_at` and `ends_at` are both required. Up to 7 days before it starts, players see it as **Coming soon** with a countdown. At `starts_at` it goes live by itself and players get a notification. At `ends_at` it ends. The countdown is shown in the player's language.
 
-**The New Year event is built into the game** (`localEvents()` in `app.js`, no server row): it follows each player's own clock, so it starts on **January 1 at midnight in every country on its own day** and lasts the whole of January (until February 1, local time): double coins in every game and +1 diamond for every won level. From December 24 it shows as *Coming soon*. It comes back every year by itself.
+**The New Year event is built into the game** (`localEvents()` in `app.js`, no server row): it follows each player's own clock, so it starts on **January 1 at midnight in every country on its own day** and lasts the whole of January (until February 1, local time): double coins in every game and +1 diamond for every won level. From December 24 it shows as *Coming soon*. It comes back every year by itself. **The New Year challenge** on the event card: destroy **2,027 enemies** (any mode, counted in the account as `data.nyKills[year]`) while the event is live, and win the event ship **Happy New Year** (`newyear` in `art.js`, not in the shop).
 
 | Column | Meaning |
 |---|---|
