@@ -2165,6 +2165,7 @@
   // Key aliens attack in a 10-level Jupiter world; each streamer has a ship (their face on it) to play with during the event,
   // kept forever only by clearing all 10 Jupiter levels with it. DEV_JUP_NOW: live now in SpaceShip Dev.
   const DEV_JUP_NOW = !!window.SS_DEV;
+  // the ships: jup1 KreekCraft, jup2 Joe Bartolozzi, jup3 CaseOh, jup4 IShowSpeed, jup5 Mateo
   const JUP_YEAR = 2027, JUP_SHIPS = ['jup1', 'jup2', 'jup3', 'jup4', 'jup5'], JUP_LEVELS = 10;
   function localEvents() {
     const now = new Date(), out = [];
