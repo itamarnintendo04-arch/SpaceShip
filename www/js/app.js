@@ -912,7 +912,7 @@
         <span class="gal-ic">${open ? galIcons[k - 1] : Art.icon('lock')}</span><b>${t('gal_' + k)}</b>
         <small>${open ? (DEMO ? DEMO_LEVELS : galDone(D, k) + '/' + LEVELS) : DEMO ? 'FULL VERSION' : t('gal_locked_short', { n: LEVELS })}</small></button>`;
     }).join('')}</div>
-    ${DEMO ? `<a class="demo-full" href="${fullUrl()}" target="_top">${Art.icon('lock')} <b>FULL VERSION</b> · ${t('demo_full_more')}</a>` : ''}
+    ${DEMO ? `<a class="demo-full" href="${fullUrl()}" target="_top">${Art.icon('lock')} <b>FULL VERSION</b> · ${t('demo_full_more', { a: (2000).toLocaleString() })}</a>` : ''}
     ${!DEMO && g < GALS && !galOpen(D, g + 1) ? `<div class="gal-next muted small">${Art.icon('lock')} ${t('gal_unlock_hint', { w: t('gal_' + (g + 1)), n: LEVELS })}</div>` : ''}
     <div class="chapters">${Array.from({ length: chapters }, (_, c) => {
       const a = c * CHAPTER + 1, b = Math.min(LEVELS, (c + 1) * CHAPTER), open = a <= top;
@@ -3143,7 +3143,7 @@
     // development version (SpaceShip Dev): the 9:16 picture with a random tip instead of the mini level
     const art = LAUNCH_ON;
     $('#s-loading').classList.toggle('ld-pic', art); $('#ld-art').classList.toggle('hidden', !art);
-    if (art) { const n = 1 + Math.floor(Math.random() * 9); $('#ld-tip-t').textContent = '💡 ' + t('ld_tip_t'); $('#ld-tip').textContent = t('ld_tip' + n); $('#ld-text').textContent = ''; }
+    if (art) { const n = 1 + Math.floor(Math.random() * 9); $('#ld-tip-t').textContent = '💡 ' + t('ld_tip_t'); $('#ld-tip').textContent = t('ld_tip' + n, { a: (1500).toLocaleString() }); $('#ld-text').textContent = ''; }
     if (!art) setTimeout(() => {
       if (current !== 'loading') return;
       const safeTop = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0;
