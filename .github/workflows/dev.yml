@@ -97,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-14]   # macos-14: its own queue, apart from the iPhone build
+        os: [windows-latest, ubuntu-latest, macos-latest]   # macos-latest (macOS 26): a different queue from the iPhone build (macos-15)
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
