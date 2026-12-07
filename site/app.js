@@ -25,7 +25,7 @@
     document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.lang === lang)));
     document.querySelectorAll('.dl').forEach((c) => c.setAttribute('data-mine', T('mine')));
     if (device) { $('hero-dl-t').textContent = T('dl_for', NAMES[device]); }
-    links(); if (bonus) drawBonus(); drawOld(); drawBeta();
+    links(); if (bonus) drawBonus(); drawOld();
   }
 
   function links() {
@@ -91,15 +91,6 @@
   apply();
   // older versions: every earlier release, each with its files (iPhone: the .ipa only)
   var olds = null;   // var: apply() may draw the list before this line runs
-  // the public beta (a pre-release beta-N): shown only while there is one
-  function drawBeta() {
-    const b = cfg && cfg.beta, box = $('beta'); if (!box) return;
-    if (!b) { box.hidden = true; return; }
-    box.hidden = false; $('beta-v').textContent = b.version;
-    const f = b.files, btn = (url, label, mine) => url ? `<a class="btn ${mine ? 'primary' : 'ghost'} sm" href="${url}">${label}</a>` : '';
-    $('beta-files').innerHTML = btn(b.ios, '📲 iPhone', device === 'ios') + btn(f.ipa && f.ipa.url, 'iPhone IPA') + btn(f.android && f.android.url, 'Android', device === 'android')
-      + btn(f.windows && f.windows.url, 'Windows', device === 'windows') + btn(f.mac && f.mac.url, 'macOS', device === 'mac') + btn(f.linux && f.linux.url, 'Linux', device === 'linux');
-  }
   function drawOld() {
     const box = $('old-list'); if (!box) return;
     if (!olds) { box.innerHTML = `<p class="note">${T('old_loading')}</p>`; return; }
@@ -113,7 +104,7 @@
     if (!$('old').open || olds) return drawOld();
     fetch('/api/releases').then(r => r.json()).then(d => { olds = d.releases || []; drawOld(); }).catch(() => { olds = []; drawOld(); });
   });
-  fetch('/api/config').then((r) => (r.ok ? r.json() : null)).then((d) => { cfg = d || { files: {} }; links(); drawBeta(); }).catch(() => { cfg = { files: {} }; links(); });
+  fetch('/api/config').then((r) => (r.ok ? r.json() : null)).then((d) => { cfg = d || { files: {} }; links(); }).catch(() => { cfg = { files: {} }; links(); });
 
   // join bonus codes, read straight from the game server (public, read-only)
   const SB = 'https://unpzeskbzovolyqsqzna.supabase.co', KEY = 'sb_publishable_iuaATuSyhRd65ZjNdx3Opg_w1KxQdQc';

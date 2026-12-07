@@ -10,7 +10,6 @@ const SITE = 'https://spaceship-site.vercel.app';
 module.exports = async (req, res) => {
   const mq = String((req.query || {}).manifest || '');
   if (mq === 'ios') return manifest(res);
-  if (mq === 'beta') return betaManifest(res);
   const out = { ios: (process.env.IOS_DOWNLOAD_URL || '').trim() || null, iosNote: (process.env.IOS_NOTE || '').trim() || null,
     version: null, published: null, page: `https://github.com/${REPO}/releases/latest`, files: {} };
   try {
@@ -33,7 +32,6 @@ module.exports = async (req, res) => {
       // iPhone: the website offers only the .ipa file (no direct install with itms-services://), so out.ios stays as
       // IOS_DOWNLOAD_URL or empty and the iPhone button downloads the .ipa
     }
-    out.beta = await beta();
   } catch (e) { out.error = 'github_unreachable'; }
   // the game asks this too (Update button), so allow any origin
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -51,41 +49,6 @@ async function manifest(res) {
     if (!p.ok) return res.status(502).send('manifest unavailable');
     res.setHeader('Content-Type', 'text/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
-    return res.status(200).send(await p.text());
-  } catch (e) { return res.status(502).send('github_unreachable'); }
-}
-
-// the public beta: the newest pre-release whose tag is beta-N (made by beta.yml), with its files
-async function betaRelease() {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=15`, { headers: { 'User-Agent': 'spaceship-site', Accept: 'application/vnd.github+json' } });
-  if (!r.ok) return null;
-  return (await r.json()).find(d => d.prerelease && !d.draft && /^beta-\d+$/.test(d.tag_name)) || null;
-}
-async function beta() {
-  const d = await betaRelease().catch(() => null); if (!d) return null;
-  const files = {};
-  for (const a of d.assets || []) {
-    const n = a.name, f = { url: a.browser_download_url, size: a.size, name: n };
-    if (/\.apk$/i.test(n)) files.android = f;
-    else if (/setup.*\.exe$/i.test(n)) files.windows = f;
-    else if (/portable.*\.exe$/i.test(n)) files.windowsPortable = f;
-    else if (/\.dmg$/i.test(n)) files.mac = f;
-    else if (/\.appimage$/i.test(n)) files.linux = f;
-    else if (/unsigned.*\.ipa$/i.test(n)) files.ipa = f;
-    else if (/\.ipa$/i.test(n)) files.iosSigned = f;
-    else if (/\.plist$/i.test(n)) files.iosManifest = f;
-  }
-  if (!Object.keys(files).length) return null;   // still building
-  return { version: (d.name || d.tag_name).replace(/^SpaceShip\s*/i, ''), tag: d.tag_name, published: d.published_at, page: d.html_url, files,
-    ios: files.iosSigned && files.iosManifest ? 'itms-services://?action=download-manifest&url=' + encodeURIComponent(SITE + '/api/config?manifest=beta') : null };
-}
-async function betaManifest(res) {
-  try {
-    const d = await betaRelease(), a = d && (d.assets || []).find(x => /\.plist$/i.test(x.name));
-    if (!a) return res.status(404).send('no beta');
-    const p = await fetch(a.browser_download_url, { headers: { 'User-Agent': 'spaceship-site' } });
-    if (!p.ok) return res.status(502).send('manifest unavailable');
-    res.setHeader('Content-Type', 'text/xml; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=300');
     return res.status(200).send(await p.text());
   } catch (e) { return res.status(502).send('github_unreachable'); }
 }
