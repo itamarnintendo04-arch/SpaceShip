@@ -2182,12 +2182,13 @@
   const evBody = e => e.local === 'ny' ? t('ny_body') : e.local === 'jup' ? t('jup_body') : e.body;
   // the New Year challenge: destroy 2,027 enemies (any mode) while the New Year event is live, win the Happy New Year ship.
   // Counted in the account (data.nyKills, per year), so it carries across devices.
-  const NY_GOAL = 2027, NY_SHIP = 'newyear';
+  const NY_SHIP = 'newyear', nyGoal = e => e.year;   // the goal is the year itself: 2,027 in 2027, 2,028 in 2028...
   const nyLive = () => localEvents().find(e => e.local === 'ny' && Date.parse(e.starts_at) <= Date.now() && Date.parse(e.ends_at) > Date.now());
   function nyCount(r) {
     const ev = nyLive(), D = user && user.data; if (!ev || !D || !r || !(r.kills > 0)) return;
     const k = String(ev.year); D.nyKills = D.nyKills || {};
     if (D.ships.includes(NY_SHIP)) return;
+    const NY_GOAL = nyGoal(ev);
     D.nyKills[k] = Math.min(NY_GOAL, (D.nyKills[k] || 0) + r.kills);
     if (D.nyKills[k] >= NY_GOAL) {
       D.ships.push(NY_SHIP); save();
@@ -2196,7 +2197,7 @@
   }
   function nyChallengeHtml(e) {
     if (e.local !== 'ny' || !user) return '';
-    const D = user.data, own = D.ships.includes(NY_SHIP), n = own ? NY_GOAL : ((D.nyKills || {})[String(e.year)] || 0);
+    const NY_GOAL = nyGoal(e), D = user.data, own = D.ships.includes(NY_SHIP), n = own ? NY_GOAL : ((D.nyKills || {})[String(e.year)] || 0);
     return `<div class="ev-ch"><img src="${Art.shipPreview(NY_SHIP, 64)}" alt=""><div><b>${t('ny_ch', { n: NY_GOAL.toLocaleString() })}</b>
       <div class="q-bar"><i style="width:${Math.round(100 * n / NY_GOAL)}%"></i></div>
       <small dir="ltr">${own ? '✅ ' + t('ship_' + NY_SHIP) : n.toLocaleString() + ' / ' + NY_GOAL.toLocaleString()}</small></div></div>`;
