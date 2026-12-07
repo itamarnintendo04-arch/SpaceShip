@@ -100,7 +100,15 @@
     magma: { c1: '#fecaca', c2: '#b91c1c', hp: 1.5, sp: 1.25 },
     dark: { c1: '#a78bfa', c2: '#1e1b4b', hp: 2.2, sp: 0.95 },
     steel: { c1: '#cbd5e1', c2: '#1f2937', hp: Infinity, sp: 0.8 },   // secret worlds only: shots bounce off, dodge it
+    key: { c1: '#fde68a', c2: '#92400e', hp: 1.4, sp: 1.1 },          // Jupiter event: the alien keys (drawn from img/jupiter/key.png)
   };
+  // ---- the Jupiter event world (built-in event "Jupiter 2011"): 10 levels, alien keys, a giant key at level 5 and 10 ----
+  const JUP_LEVELS = 10;
+  const KEY_IMG = new Image(); KEY_IMG.src = 'img/jupiter/key.png';
+  function jupCfg(k) {
+    const base = levelCfg(20 + k * 8, 1);
+    return Object.assign(base, { hue: 28, kinds: ['key'], enemy: 0, goal: 24 + k * 6, boss: k === 5 || k === JUP_LEVELS, goldChance: 0.02 });
+  }
   const FX_COLORS = ['#fbbf24', '#60a5fa', '#f87171', '#a3e635', '#e879f9', '#ffffff'];
   const PICK_TYPES = ['coin', 'shield', 'rapid', 'triple', 'life', 'crystal'];
 
@@ -214,12 +222,14 @@
       this.secret = opts.secret || null; // {w, k}
       this.cfg = levelCfg(this.mode === 'endless' ? 1 : this.level, this.galN);
       if (this.secret) { this.level = 8 + this.secret.w * 4 + this.secret.k * 2; this.cfg = secretCfg(this.secret.w, this.secret.k); }
+      this.jup = opts.jupiter || 0;   // Jupiter event level 1-10
+      if (this.jup) { this.secret = null; this.level = 20 + this.jup * 8; this.cfg = jupCfg(this.jup); }
       // Boss arena: a strong mothership right away (paid entry, a big prize for winning)
       this.arena = this.mode === 'arena';
       if (this.arena) { this.level = Math.max(10, opts.level || 10); this.cfg = levelCfg(this.level, this.galN); this.cfg.boss = true; this.cfg.goal = 0; this.cfg.enemy = 0; }
       this.revives = 0;
       this.found = []; this.crystals = 0; this.comet = null; this.goldKills = 0; this.hits = 0;
-      const normal = this.mode === 'level' && !this.secret && !opts.mini && this.galN === 1; // secret worlds hide in world 1
+      const normal = this.mode === 'level' && !this.secret && !this.jup && !opts.mini && this.galN === 1; // secret worlds hide in world 1
       // the secret worlds that can be found in this level
       this.trigs = normal ? WORLDS.filter(w => w.trig.level === this.level) : [];
       const trig = type => this.trigs.find(w => w.trig.type === type);
@@ -639,7 +649,7 @@
       this.bossSpawned = true;
       const max = (60 + Math.min(this.level, 160) * 22) * (this.arena ? 3 : 1);
       this.boss = { x: W / 2, y: -80, hp: max, max, t: 0, flash: 0, shotT: 2 };
-      this.float(W / 2, this.H * 0.4, '!!! ' + t('mothership') + ' !!!', '#f43f5e', 2.5);
+      this.float(W / 2, this.H * 0.4, '!!! ' + (this.jup ? t('jup_boss') : t('mothership')) + ' !!!', '#f43f5e', 2.5);
     }
     updateBoss(dt) {
       const B = this.boss; B.t += dt; B.flash = Math.max(0, B.flash - dt);
@@ -678,7 +688,7 @@
         if ((tt === 'boss' && this.livesLost === 0) || (tt === 'nohit' && this.hits === 0) || (tt === 'fast' && this.t <= w.trig.n)) this.discover(w.id, W / 2, this.H * 0.35);
       }
       const bonus = win && (this.mode === 'level' || this.arena) ? 20 + Math.min(this.level, 150) * 10 : Math.floor(this.score / 200);
-      this.result = { win, stars, coins: this.coins + bonus, bonus, collected: this.coins, score: this.score, level: this.o.level || 1, world: this.galN, mode: this.mode, secret: this.secret, found: this.found.slice(), kills: this.kills, hits: this.hits, boss: !!(this.cfg && this.cfg.boss) };
+      this.result = { win, stars, coins: this.coins + bonus, bonus, collected: this.coins, score: this.score, level: this.o.level || 1, world: this.galN, mode: this.mode, secret: this.secret, jupiter: this.jup, skin: this.me && this.me.skin, found: this.found.slice(), kills: this.kills, hits: this.hits, boss: !!(this.cfg && this.cfg.boss) };
       if (win) { Sfx.win(); this.float(W / 2, this.H * 0.45, t('f_level_done'), '#4ade80', 2); }
       if (this.coop) { this.sendState(); this.coop.room.send('end', this.result); }
     }
@@ -795,7 +805,15 @@
         if (i === 0) { x.strokeStyle = `hsla(${h2 + 40},80%,75%,.45)`; x.lineWidth = Math.max(1, pr * 0.12); x.beginPath(); x.ellipse(px, py, pr * 1.8, pr * 0.45, -0.35, 0, 7); x.stroke(); }
       }
       const g = this.galN, w = c.width, h = c.height;
-      if (g === 2) { // northern lights over an icy sky
+      if (this.jup) { // Jupiter: a huge striped planet low on one side, with its red spot
+        const R = Math.max(w, h) * 0.55, cx = w * 0.85, cy = h * 1.05;
+        x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.clip();
+        const bands = ['#e8c9a0', '#c98b55', '#f1dcc0', '#b5703f', '#e2b98a', '#a35f35', '#f0d6b4', '#c4895a'];
+        for (let i = 0; i < 16; i++) { x.fillStyle = bands[i % bands.length]; x.fillRect(cx - R, cy - R + i * R / 8, R * 2, R / 8 + 1); }
+        x.fillStyle = 'rgba(185,60,40,.85)'; x.beginPath(); x.ellipse(cx - R * 0.35, cy - R * 0.55, R * 0.16, R * 0.08, -0.1, 0, 7); x.fill();
+        const sh = x.createRadialGradient(cx - R * 0.4, cy - R * 0.4, R * 0.2, cx, cy, R); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(4,2,15,.75)');
+        x.fillStyle = sh; x.fillRect(cx - R, cy - R, R * 2, R * 2); x.restore();
+      } else if (g === 2) { // northern lights over an icy sky
         for (let i = 0; i < 3; i++) {
           x.strokeStyle = `hsla(${150 + i * 25},90%,60%,${0.11 - i * 0.025})`; x.lineWidth = h * 0.045; x.filter = "blur(6px)"; x.beginPath();
           for (let k = 0; k <= 20; k++) { const px = k / 20 * w, py = h * (0.18 + i * 0.12) + Math.sin(k * 0.7 + i * 2) * h * 0.05; x[k ? 'lineTo' : 'moveTo'](px, py); }
@@ -934,6 +952,15 @@
     }
     drawMeteor(x, m) {
       if (m.ship) return this.drawEnemy(x, m);
+      if (m.kind === 'key') { // an alien key: the full picture, spinning, with a hot glow; white flash when hit
+        x.save(); x.translate(m.x, m.y); x.rotate(m.rot * 0.6);
+        const h = m.r * 2.5, w = h * 124 / 260;
+        x.shadowColor = '#f59e0b'; x.shadowBlur = 14;
+        if (KEY_IMG.complete && KEY_IMG.naturalWidth) x.drawImage(KEY_IMG, -w / 2, -h / 2, w, h);
+        else { x.fillStyle = '#b45309'; x.beginPath(); x.arc(0, -h * 0.2, w * 0.45, 0, 7); x.fill(); x.fillRect(-w * 0.12, -h * 0.05, w * 0.24, h * 0.5); }
+        if (m.flash > 0) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.6; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, -h * 0.18, w * 0.45, 0, 7); x.fill(); }
+        x.restore(); return;
+      }
       const K = KIND[m.kind];
       x.save(); x.translate(m.x, m.y); x.rotate(m.rot);
       const glow = { lava: '#f97316', gold: '#facc15', magma: '#ef4444', dark: '#a855f7', frost: '#7dd3fc', steel: '#f43f5e' }[m.kind];
@@ -982,6 +1009,14 @@
       x.restore();
     }
     drawBoss(x, B) {
+      if (this.jup) { // the giant key
+        x.save(); x.translate(B.x, B.y); x.rotate(Math.sin(B.t * 1.3) * 0.25);
+        const h = 170, w = h * 124 / 260;
+        x.shadowColor = B.hp < B.max / 2 ? '#ef4444' : '#f59e0b'; x.shadowBlur = 30;
+        if (KEY_IMG.complete && KEY_IMG.naturalWidth) x.drawImage(KEY_IMG, -w / 2, -h / 2, w, h);
+        if (B.flash > 0) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.5; x.fillStyle = '#fff'; x.beginPath(); x.arc(0, -h * 0.18, w * 0.45, 0, 7); x.fill(); }
+        x.restore(); return;
+      }
       x.save(); x.translate(B.x, B.y);
       const bc = this.gal.boss;
       x.shadowColor = bc[2]; x.shadowBlur = 25;
@@ -1020,7 +1055,8 @@
       const bw = Math.min(260, cw * 0.4), bx = (cw - bw) / 2, by = top + 4;
       x.textAlign = 'center'; x.fillStyle = '#cbd5e1'; x.font = '700 12px system-ui';
       let label, frac;
-      if (this.boss) { label = t('mothership'); frac = this.boss.hp / this.boss.max; x.fillStyle = '#fda4af'; }
+      if (this.boss) { label = this.jup ? '🔑 ' + t('jup_boss') : t('mothership'); frac = this.boss.hp / this.boss.max; x.fillStyle = '#fda4af'; }
+      else if (this.jup) { label = '🪐 ' + t('jup_world') + ' ' + this.jup + '/' + JUP_LEVELS + (this.cfg.boss && this.kills >= this.cfg.goal ? ' · ' + t('hud_boss') : ''); frac = Math.min(1, this.kills / this.cfg.goal); }
       else if (this.mode === 'endless') { label = t('hud_endless', { n: this.cfg.n }); frac = (this.t % 22) / 22; }
       else if (this.secret) { label = '✦ ' + t(WORLDS[this.secret.w - 1].id + '_name') + ' ' + this.secret.k + '/3' + (this.cfg.boss && this.kills >= this.cfg.goal ? ' · ' + t('hud_boss') : ''); frac = Math.min(1, this.kills / this.cfg.goal); }
       else { label = (this.galN > 1 ? t('gal_' + this.galN) + ' · ' : '') + t('level_n', { n: this.level }) + (this.cfg.boss && this.kills >= this.cfg.goal ? ' · ' + t('hud_boss') : ''); frac = Math.min(1, this.kills / this.cfg.goal); }

@@ -621,3 +621,19 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 .ev-ch img { width: 52px; height: 52px; flex: none; }
 .ev-ch > div { flex: 1; min-width: 0; font-size: 13px; }
 .ev-ch .q-bar { margin: 6px 0 4px; }
+/* Jupiter event */
+.jup-ch { background: rgba(234, 88, 12, .12); border-color: rgba(251, 146, 60, .5); }
+.jup-row { display: flex; gap: 4px; margin: 6px 0 8px; justify-content: space-between; }
+.jup-row span { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
+.ev-ch .jup-row img { width: 44px; height: 44px; }
+.jup-row small { font-size: 11px; opacity: .85; }
+.jp-ships { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+.jp-ship { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+.jp-ship img { width: 100%; max-width: 64px; aspect-ratio: 1; }
+.jp-ship small { font-size: 10px; line-height: 1.2; text-align: center; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.jp-ship.on { border-color: #fb923c; box-shadow: 0 0 0 2px rgba(251, 146, 60, .35); background: rgba(234, 88, 12, .18); }
+.jp-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 6px 0 12px; }
+.jp-levels .lv { border-radius: 14px; font-size: 20px; font-weight: 900; }
+.jp-levels .lv i { position: absolute; top: 2px; right: 4px; font-size: 11px; font-style: normal; }
+.jp-levels .lv.done { border-color: #fb923c; background: linear-gradient(160deg, rgba(234, 88, 12, .35), var(--panel)); }
+.jp-levels .lv .ic { width: 18px; height: 18px; }

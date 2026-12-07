@@ -36,6 +36,13 @@
     { id: 'voyager', secret: true, coupon: true, shape: 'crystal', fx: 'cosmic', body: '#e0f2fe', accent: '#1d4ed8', glow: '#38bdf8', gun: { rate: 2, dmg: 4, side: 4, style: 'comet', pierce: true }, aura: 'trail' },
     // New Year event ship - for finishing the New Year challenge (destroy 2,027 enemies in January)
     { id: 'newyear', secret: true, coupon: true, event: 'ny', shape: 'crystal', design: [{"text": "HAPPY", "size": 8, "font": "bold", "fill": "#fde047", "stroke": "#78350f", "width": 2, "x": 0, "y": -9}, {"text": "NEW YEAR", "size": 6.5, "font": "bold", "fill": "#fde047", "stroke": "#78350f", "width": 2, "x": 0, "y": 0}, {"path": "M0 -7 L1.6 -1.6 L7 0 L1.6 1.6 L0 7 L-1.6 1.6 L-7 0 L-1.6 -1.6 Z", "x": 0, "y": 14, "fill": "#ffffff"}, {"path": "M0 -6 L1.3 -1.3 L6 0 L1.3 1.3 L0 6 L-1.3 1.3 L-6 0 L-1.3 -1.3 Z", "x": -30, "y": -6, "fill": "#f472b6"}, {"path": "M0 -6 L1.3 -1.3 L6 0 L1.3 1.3 L0 6 L-1.3 1.3 L-6 0 L-1.3 -1.3 Z", "x": 30, "y": -6, "fill": "#38bdf8"}, {"circle": [-20, -22, 2], "fill": "#a3e635"}, {"circle": [20, -22, 2], "fill": "#fb923c"}], body: '#fef3c7', accent: '#b45309', glow: '#facc15', gun: { rate: 1.9, dmg: 3.6, side: 3, style: 'star' }, aura: 'sparks' },
+    // Jupiter event ships (the 2011 Jupiter meme, February): one per streamer, the streamer's face on the ship.
+    // Playable in the Jupiter world while the event is live; kept forever by clearing all 10 Jupiter levels with it.
+    { id: 'jup1', secret: true, coupon: true, event: 'jup', face: 'img/jupiter/p1.png', shape: 'delta', body: '#bbf7d0', accent: '#15803d', glow: '#4ade80', gun: { rate: 1.7, dmg: 3.2, side: 2, style: 'comet' }, aura: 'sparks' },
+    { id: 'jup2', secret: true, coupon: true, event: 'jup', face: 'img/jupiter/p2.png', shape: 'twin', body: '#bae6fd', accent: '#1d4ed8', glow: '#38bdf8', gun: { rate: 1.7, dmg: 3.2, side: 2, style: 'comet' }, aura: 'sparks' },
+    { id: 'jup3', secret: true, coupon: true, event: 'jup', face: 'img/jupiter/p3.png', shape: 'phoenix', body: '#fbcfe8', accent: '#be185d', glow: '#f472b6', gun: { rate: 1.7, dmg: 3.2, side: 2, style: 'comet' }, aura: 'sparks' },
+    { id: 'jup4', secret: true, coupon: true, event: 'jup', face: 'img/jupiter/p4.png', shape: 'titan', body: '#e5e7eb', accent: '#7f1d1d', glow: '#ef4444', gun: { rate: 1.7, dmg: 3.2, side: 2, style: 'comet' }, aura: 'sparks' },
+    { id: 'jup5', secret: true, coupon: true, event: 'jup', face: 'img/jupiter/p5.png', shape: 'stealth', body: '#fed7aa', accent: '#c2410c', glow: '#fb923c', gun: { rate: 1.7, dmg: 3.2, side: 2, style: 'comet' }, aura: 'sparks' },
     // secret-token ship - from a secret token typed in the login-key sign-in: nothing can hurt it
     { id: 'aegis', secret: true, coupon: true, invincible: true, shape: 'aegis', body: '#f8fafc', accent: '#ca8a04', glow: '#fde047', gun: { rate: 2.4, dmg: 5.5, side: 6, style: 'holy', pierce: true }, aura: 'aegis' },
     // coupon ship - only from a code: the wildest ship in the game
@@ -199,6 +206,20 @@
       ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(0, -s * 0.25, s * 0.12, s * 0.28, 0, 0, Math.PI * 2); ctx.fill();
     }
     if (k.design) drawDesign(ctx, k.design, s);
+    if (k.face) drawFace(ctx, k, s);
+    ctx.restore();
+  }
+  // a face photo in a glowing round window on the ship (the Jupiter event ships)
+  const FACES = {};
+  SHIPS.forEach(k => { if (k.face) { const im = FACES[k.face] = new Image(); im.src = k.face; } });   // loaded early, so the shop previews show them
+  function drawFace(ctx, k, s) {
+    let im = FACES[k.face]; if (!im) { im = FACES[k.face] = new Image(); im.src = k.face; }
+    const r = s * 0.46, y = -s * 0.12;
+    ctx.save(); ctx.shadowBlur = 0;
+    ctx.fillStyle = k.accent; ctx.beginPath(); ctx.arc(0, y, r + s * 0.07, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = k.glow; ctx.shadowBlur = s * 0.3; ctx.strokeStyle = k.glow; ctx.lineWidth = s * 0.05; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(0, y, r, 0, Math.PI * 2); ctx.clip();
+    if (im.complete && im.naturalWidth) ctx.drawImage(im, -r, y - r, r * 2, r * 2); else { ctx.fillStyle = k.body; ctx.fill(); }
     ctx.restore();
   }
 

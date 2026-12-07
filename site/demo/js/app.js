@@ -1917,7 +1917,7 @@
   const WARP_COL = ['#94a3b8', '#38bdf8', '#fb923c', '#c084fc'];
   const shipAnim = id => { if (window.Cutscene && id && settings.anims !== false) Cutscene.ship(id, t, t('ship_' + id)); };
   function startGame(o) {
-    if (!o.coop && !o._cs && window.Cutscene && user) {
+    if (!o.coop && !o._cs && !o.jupiter && window.Cutscene && user) {
       const wk = o.mode === 'level' ? (o.secret ? 's' + o.secret.w : 'g' + (o.world || 1)) : null;
       const lk = 'ss_lastw_' + user.id, last = store.get(lk, null);
       if (wk) store.set(lk, wk);
@@ -1937,7 +1937,7 @@
     Sfx.init(); closeModal();
     if (o.coop && o.coop.room) { clearTimeout(autoT); autoT = null; o.coop.room.setMeta({ ready: false }); }
     if (game) game.destroy();
-    gameTrack = o.secret ? 'game' : GALAXIES[(o.world || 1) - 1].music; // every world has its own music
+    gameTrack = o.secret || o.jupiter ? 'game' : GALAXIES[(o.world || 1) - 1].music; // every world has its own music
     show('game', false);
     lockOrientation(settings.orientation);
     const wantLand = settings.orientation === 'landscape';
@@ -1948,7 +1948,7 @@
       claimPlay(o);
       game = new Game($('#game'), {
         mode: o.mode, level: o.level, world: o.world || 1, secret: o.secret || null, orientation: settings.orientation, H: o.H, safeTop: safeTop + 4,
-        me: meInfo(), roster: o.roster, coop: o.coop, hd: DESKTOP, local2: !!o.local2,
+        jupiter: o.jupiter || 0, me: o.skin ? Object.assign(meInfo(), { skin: o.skin }) : meInfo(), roster: o.roster, coop: o.coop, hd: DESKTOP, local2: !!o.local2,
         p2: o.local2 ? { id: 'p2', handle: 'player2', name: t('player2'), skin: user.data.skin === 'viper' ? 'falcon' : 'viper', stats: myStats() } : null,
         onEnd: r => onGameEnd(r), onPauseKey: () => pause(), onRevive: g => askRevive(g),
       });
@@ -1970,7 +1970,7 @@
     game.paused = true;
     modal(`<h2>${t('paused')}</h2><button class="btn primary big" id="p-res">${t('resume')}</button>${game.arena ? '' : `<button class="btn" id="p-restart">${t('restart')}</button>`}<button class="btn ghost" id="p-quit">${t('to_menu')}</button>`, m => {
       m.querySelector('#p-res').onclick = () => { closeModal(); game.paused = false; game.last = performance.now(); };
-      if (m.querySelector('#p-restart')) m.querySelector('#p-restart').onclick = () => { const g = game; startGame({ mode: g.mode, level: g.level, world: g.galN, secret: g.secret, local2: g.local2, _cs: 1 }); };
+      if (m.querySelector('#p-restart')) m.querySelector('#p-restart').onclick = () => { const g = game; startGame(g.jup ? { mode: 'level', level: g.jup, jupiter: g.jup, skin: g.me && g.me.skin } : { mode: g.mode, level: g.level, world: g.galN, secret: g.secret, local2: g.local2, _cs: 1 }); };
       m.querySelector('#p-quit').onclick = () => { closeModal(); stopGame(); history = []; show('menu', false); };   // the button says "Back to menu"
     });
   }
@@ -2005,7 +2005,7 @@
     const boost = eventBoost(), evCoins = Math.round(r.coins * (boost.mult - 1)), evGems = r.win && r.mode === 'level' ? boost.gems : 0;
     r = Object.assign({}, r, { coins: r.coins + evCoins, bonus: r.bonus + evCoins });
     D.coins += r.coins; D.gems = (D.gems || 0) + evGems;
-    let newBest = false, unlocked = false, gemsWon = 0, newGal = 0, dblNow = false;
+    let newBest = false, unlocked = false, gemsWon = 0, newGal = 0, dblNow = false, jupGot = null;
     const wld = r.world || 1;
     D.gems = D.gems || 0; D.worlds = D.worlds || []; D.slevels = D.slevels || {}; D.items = D.items || [];
     const sec = r.secret, skey = sec ? sec.w + '-' + sec.k : null;
@@ -2013,6 +2013,12 @@
     if (sec && r.win) {
       if (!D.slevels[skey]) gemsWon = WORLDS[sec.w - 1].gems[sec.k - 1];   // diamonds for the first clear
       D.slevels[skey] = Math.max(D.slevels[skey] || 0, r.stars);
+    } else if (r.jupiter) {
+      // the Jupiter event world: progress per streamer ship; clearing level 10 keeps that ship forever
+      if (r.win && JUP_SHIPS.includes(r.skin)) {
+        D.jup = D.jup || {}; D.jup[r.skin] = Math.max(D.jup[r.skin] || 0, r.jupiter);
+        if (r.jupiter >= JUP_LEVELS && !D.ships.includes(r.skin)) { D.ships.push(r.skin); jupGot = r.skin; setTimeout(() => shipAnim(r.skin), 900); }
+      }
     } else if (r.mode === 'level' && r.win) {
       const k = lvKey(wld, r.level);
       unlocked = !D.levels[k] && r.level < LEVELS;
@@ -2022,20 +2028,20 @@
     }
     // finishing a world (winning its level 500) gives that world's own secret ship
     let gotSecret = null;
-    const wShip = r.mode === 'level' && r.win && !sec && r.level === LEVELS ? Art.SHIPS.find(s => s.world === wld) : null;
+    const wShip = r.mode === 'level' && r.win && !sec && !r.jupiter && r.level === LEVELS ? Art.SHIPS.find(s => s.world === wld) : null;
     if (wShip && !D.ships.includes(wShip.id)) { D.ships.push(wShip.id); D.skin = wShip.id; gotSecret = wShip.id; setTimeout(() => shipAnim(wShip.id), 900); }
     D.gems += gemsWon;
     if (newGal) setTimeout(() => loadGifts(true), 800);   // the new world's gift appears in Codes & gifts
     const newWorlds = DEMO ? [] : (r.found || []).filter(id => !D.worlds.includes(id));
     D.worlds.push(...newWorlds);
     save();
-    reportQuests(r, coop); if (!coop) reportTourney(r); nyCount(r);
+    reportQuests(r, coop); if (!coop && !r.jupiter) reportTourney(r); nyCount(r);
     // in a room the next level is chosen for the host right away (levels are played in order)
     const roomNext = coop && room && room.role === 'host' && r.win && r.mode === 'level' ? nextPick(room.pick) : null;
     if (roomNext && (roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
     const title = r.mode === 'endless' ? (newBest ? t('new_best') : t('game_over')) : r.win ? (r.mode === 'arena' ? t('arena_won') : t('victory')) : t('ship_hit');
     const stars = r.mode === 'level' && r.win ? `<div class="big-stars">${[1, 2, 3].map(i => Art.icon(i <= r.stars ? 'star' : 'starOff')).join('')}</div>` : '';
-    const hasNext = sec ? r.win && sec.k < 3 : r.mode === 'level' && r.win && (DEMO ? r.level < DEMO_LEVELS : (r.level < LEVELS || wld < GALS));
+    const hasNext = r.jupiter ? r.win && r.jupiter < JUP_LEVELS && jupLive() : sec ? r.win && sec.k < 3 : r.mode === 'level' && r.win && (DEMO ? r.level < DEMO_LEVELS : (r.level < LEVELS || wld < GALS));
     const demoEnd = DEMO && r.mode === 'level' && r.win && r.level >= DEMO_LEVELS;
     const worldsHtml = newWorlds.map(id => { const w = WORLDS.find(x => x.id === id); return `<div class="found">${Art.icon('secret')} ${t('found_world')} <b>${t(w.id + '_name')}</b><br><small>${t('waits_levels')}</small></div>`; }).join('');
     let buttons;
@@ -2045,9 +2051,10 @@
       <button class="btn ${hasNext ? '' : 'primary big'}" id="e-retry">${r.win && r.mode === 'level' ? t('play_again') : t('try_again')}</button>
       <button class="btn" id="e-shop">${Art.icon('shop')}${t('shop')}</button><button class="btn ghost" id="e-menu">${t('menu')}</button>`;
     modal(`<h2>${title}</h2>${stars}
-      ${sec ? `<div class="muted">✦ ${t(WORLDS[sec.w - 1].id + '_name')} ${sec.k}/3</div>` : r.mode === 'level' ? `<div class="muted">${wld > 1 ? galIcons[wld - 1] + ' ' + t('gal_' + wld) + ' · ' : ''}${t('level_n', { n: r.level })}${unlocked ? ' · ' + t('level_unlocked', { n: r.level + 1 }) : ''}</div>` : ''}
+      ${r.jupiter ? `<div class="muted">🪐 ${t('jup_world')} ${r.jupiter}/${JUP_LEVELS}</div>` : sec ? `<div class="muted">✦ ${t(WORLDS[sec.w - 1].id + '_name')} ${sec.k}/3</div>` : r.mode === 'level' ? `<div class="muted">${wld > 1 ? galIcons[wld - 1] + ' ' + t('gal_' + wld) + ' · ' : ''}${t('level_n', { n: r.level })}${unlocked ? ' · ' + t('level_unlocked', { n: r.level + 1 }) : ''}</div>` : ''}
       ${newGal ? `<div class="found gal-open">${galIcons[newGal - 1]} ${t('gal_opened', { w: t('gal_' + newGal) })}<br><small>🎁 ${t('world_gift_wait')}</small></div>` : ''}
       ${gotSecret ? `<div class="found secret-found"><img src="${Art.shipPreview(gotSecret, 120)}" alt=""><div><b>${t('secret_ship_title')}</b><br>${t('secret_world_done', { w: t('gal_' + wld), x: `<b>${t('ship_' + gotSecret)}</b>` })}</div></div>` : ''}
+      ${jupGot ? `<div class="found secret-found"><img src="${Art.shipPreview(jupGot, 120)}" alt=""><div><b>${t('secret_ship_title')}</b><br>${t('jup_won', { x: `<b>${esc(t('ship_' + jupGot))}</b>` })}</div></div>` : ''}
       ${dblNow ? `<div class="found">${Art.icon('gun')} ${t('dbl_unlocked')}</div>` : ''}
       ${gemsWon ? `<div class="reward gems">+${gemsWon} ${Art.icon('gem')}</div>` : ''}${worldsHtml}
       ${arenaWin ? `<div class="found arena-won">🏆 ${t('arena_prize')}: +${costHtml(EXTRAS.arena_coins, EXTRAS.arena_gems)}</div>` : r.mode === 'arena' ? `<div class="muted">☠️ ${t('arena_lost')}</div>` : ''}
@@ -2057,9 +2064,9 @@
       ${evCoins || evGems ? `<div class="ev-won">${Art.icon('gift')} ${t('ev_bonus')}: ${evCoins ? `+${evCoins} ${Art.icon('coin')}` : ''} ${evGems ? `+${evGems} ${Art.icon('gem')}` : ''}</div>` : ''}
       <div class="muted small">${t('collected_bonus', { a: r.collected, b: r.bonus })}</div>${buttons}`, m => {
       const on = (id, f) => { const b = m.querySelector(id); if (b) b.onclick = f; };
-      on('#e-next', () => startGame(sec ? { mode: 'level', level: 1, secret: { w: sec.w, k: sec.k + 1 }, local2 }
+      on('#e-next', () => startGame(r.jupiter ? { mode: 'level', level: r.jupiter + 1, jupiter: r.jupiter + 1, skin: r.skin } : sec ? { mode: 'level', level: 1, secret: { w: sec.w, k: sec.k + 1 }, local2 }
         : r.level < LEVELS ? { mode: 'level', level: r.level + 1, world: wld, local2 } : { mode: 'level', level: 1, world: wld + 1, local2 }));
-      on('#e-retry', () => r.mode === 'arena' ? arenaBox() : startGame({ mode: r.mode, level: r.level, world: wld, local2, secret: sec }));
+      on('#e-retry', () => r.mode === 'arena' ? arenaBox() : r.jupiter ? startGame({ mode: 'level', level: r.jupiter, jupiter: r.jupiter, skin: r.skin }) : startGame({ mode: r.mode, level: r.level, world: wld, local2, secret: sec }));
       on('#e-shop', () => { closeModal(); history = ['menu']; show('shop', false); });
       on('#e-menu', () => { closeModal(); if (coop) leaveRoom(); history = []; show('menu', false); });
       on('#e-rnext', () => { closeModal(); startRoomGame(room.pick); });
@@ -2152,24 +2159,31 @@
   // the New Year event is built into the game: it follows the player's own clock, so it starts on January 1 at midnight
   // in every country on its own day and lasts the whole of January (double coins, a diamond for every won level).
   // It is a surprise: nothing is shown before January 1 (no "coming soon").
-  // DEV_NY_NOW: set to !!window.SS_DEV to test the New Year event in SpaceShip Dev before January (it was on in Dev 38 only)
-  const DEV_NY_NOW = false;
+  // DEV_NY_NOW: in SpaceShip Dev the New Year event is live now (December), until the next Dev build turns it off
+  const DEV_NY_NOW = !!window.SS_DEV;
+  // the Jupiter event (the 2011 Jupiter meme: five streamers fly to Jupiter): all of February 2027 on the player's own clock.
+  // Key aliens attack in a 10-level Jupiter world; each streamer has a ship (their face on it) to play with during the event,
+  // kept forever only by clearing all 10 Jupiter levels with it. DEV_JUP_NOW: live now in SpaceShip Dev.
+  const DEV_JUP_NOW = !!window.SS_DEV;
+  const JUP_YEAR = 2027, JUP_SHIPS = ['jup1', 'jup2', 'jup3', 'jup4', 'jup5'], JUP_LEVELS = 10;
   function localEvents() {
-    const now = new Date();
+    const now = new Date(), out = [];
     if (DEV_NY_NOW && now.getMonth() === 11) { const y = now.getFullYear() + 1;
-      return [{ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
-        starts_at: new Date(y - 1, 11, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }]; }
-    const y = now.getMonth() === 0 ? now.getFullYear() : 0;
-    if (!y) return [];
-    return [{ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
-      starts_at: new Date(y, 0, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }];
+      out.push({ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
+        starts_at: new Date(y - 1, 11, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }); }
+    else if (now.getMonth() === 0) { const y = now.getFullYear();
+      out.push({ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
+        starts_at: new Date(y, 0, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }); }
+    const js = DEV_JUP_NOW ? new Date(JUP_YEAR - 1, 11, 1) : new Date(JUP_YEAR, 1, 1), je = new Date(JUP_YEAR, 2, 1);
+    if (now >= js && now < je) out.push({ id: 'jupiter-' + JUP_YEAR, local: 'jup', year: JUP_YEAR, color: '#ea580c', starts_at: js.toISOString(), ends_at: je.toISOString() });
+    return out;
   }
-  const evTitle = e => e.local === 'ny' ? t('ny_title', { y: e.year }) : e.title;
-  const evBody = e => e.local === 'ny' ? t('ny_body') : e.body;
+  const evTitle = e => e.local === 'ny' ? t('ny_title', { y: e.year }) : e.local === 'jup' ? t('jup_title') : e.title;
+  const evBody = e => e.local === 'ny' ? t('ny_body') : e.local === 'jup' ? t('jup_body') : e.body;
   // the New Year challenge: destroy 2,027 enemies (any mode) while the New Year event is live, win the Happy New Year ship.
   // Counted in the account (data.nyKills, per year), so it carries across devices.
   const NY_GOAL = 2027, NY_SHIP = 'newyear';
-  const nyLive = () => localEvents().find(e => Date.parse(e.starts_at) <= Date.now() && Date.parse(e.ends_at) > Date.now());
+  const nyLive = () => localEvents().find(e => e.local === 'ny' && Date.parse(e.starts_at) <= Date.now() && Date.parse(e.ends_at) > Date.now());
   function nyCount(r) {
     const ev = nyLive(), D = user && user.data; if (!ev || !D || !r || !(r.kills > 0)) return;
     const k = String(ev.year); D.nyKills = D.nyKills || {};
@@ -2186,6 +2200,34 @@
     return `<div class="ev-ch"><img src="${Art.shipPreview(NY_SHIP, 64)}" alt=""><div><b>${t('ny_ch', { n: NY_GOAL.toLocaleString() })}</b>
       <div class="q-bar"><i style="width:${Math.round(100 * n / NY_GOAL)}%"></i></div>
       <small dir="ltr">${own ? '✅ ' + t('ship_' + NY_SHIP) : n.toLocaleString() + ' / ' + NY_GOAL.toLocaleString()}</small></div></div>`;
+  }
+  const jupLive = () => localEvents().find(e => e.local === 'jup' && Date.parse(e.starts_at) <= Date.now() && Date.parse(e.ends_at) > Date.now());
+  const jupDone = (D, id) => D.ships.includes(id) ? JUP_LEVELS : ((D.jup || {})[id] || 0);   // Jupiter levels cleared with that ship
+  function jupHtml(e) {
+    if (e.local !== 'jup' || !user || Date.parse(e.starts_at) > Date.now()) return '';
+    const D = user.data;
+    return `<div class="ev-ch jup-ch"><div><b>${t('jup_ch')}</b><div class="jup-row">${JUP_SHIPS.map(id => `<span title="${esc(t('ship_' + id))}"><img src="${Art.shipPreview(id, 56)}" alt=""><small dir="ltr">${D.ships.includes(id) ? '✅' : jupDone(D, id) + '/' + JUP_LEVELS}</small></span>`).join('')}</div>
+      <button class="btn small primary" data-jup="1">🪐 ${t('jup_play')}</button></div></div>`;
+  }
+  // choose a streamer ship and a Jupiter level (levels open in order, separately for every ship)
+  let jupSel = null;
+  function jupBox() {
+    if (!jupLive()) { toast(t('jup_over'), 2500); return; }
+    const D = user.data; jupSel = jupSel && JUP_SHIPS.includes(jupSel) ? jupSel : JUP_SHIPS[0];
+    const draw = m => {
+      const done = jupDone(D, jupSel);
+      m.querySelector('#jp-ships').innerHTML = JUP_SHIPS.map(id => `<button class="jp-ship${id === jupSel ? ' on' : ''}" data-s="${id}"><img src="${Art.shipPreview(id, 72)}" alt=""><small>${esc(t('ship_' + id))}</small><small dir="ltr">${D.ships.includes(id) ? '✅' : jupDone(D, id) + '/' + JUP_LEVELS}</small></button>`).join('');
+      m.querySelector('#jp-info').innerHTML = D.ships.includes(jupSel) ? '✅ ' + t('jup_owned') : t('jup_keep', { x: `<b>${esc(t('ship_' + jupSel))}</b>` });
+      m.querySelector('#jp-levels').innerHTML = Array.from({ length: JUP_LEVELS }, (_, i) => { const n = i + 1, open = n <= done + 1;
+        return `<button class="lv${n <= done ? ' done' : ''}${open ? '' : ' locked'}" data-l="${n}" ${open ? '' : 'disabled'}>${open ? n : Art.icon('lock')}${n === 5 || n === JUP_LEVELS ? '<i>🔑</i>' : ''}</button>`; }).join('');
+    };
+    modal(`<h2>${t('jup_title')}</h2><p class="muted small">${t('jup_pick')}</p><div class="jp-ships" id="jp-ships"></div>
+      <p class="small" id="jp-info"></p><div class="jp-levels" id="jp-levels"></div><button class="btn ghost" id="jp-close">${t('close')}</button>`, m => {
+      draw(m);
+      m.querySelector('#jp-ships').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { jupSel = b.dataset.s; draw(m); } };
+      m.querySelector('#jp-levels').onclick = e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled) startGame({ mode: 'level', level: +b.dataset.l, jupiter: +b.dataset.l, skin: jupSel }); };
+      m.querySelector('#jp-close').onclick = closeModal;
+    });
   }
   let events = localEvents(), eventsAt = 0, appCfg = {};
   const canJoin = e => !outdated(e.min_version);
@@ -2219,12 +2261,12 @@
         e.gems_per_win > 0 ? `<span class="ev-perk">${Art.icon('gem')} ${t('ev_gems', { n: e.gems_per_win })}</span>` : ''].join('');
       return `<div class="ev-card" style="--ev:${c}"><div class="ev-top"><span class="ev-tag">${live ? t('ev_live') : t('ev_soon')}</span>
         <small>${live ? t('ev_ends', { t: timeLeft(Date.parse(e.ends_at) - now) }) : t('ev_starts', { t: timeLeft(Date.parse(e.starts_at) - now) })}</small></div>
-        <b>${esc(evTitle(e))}</b>${evBody(e) ? `<p>${esc(evBody(e))}</p>` : ''}${perks ? `<div class="ev-perks">${perks}</div>` : ''}${nyChallengeHtml(e)}
+        <b>${esc(evTitle(e))}</b>${evBody(e) ? `<p>${esc(evBody(e))}</p>` : ''}${perks ? `<div class="ev-perks">${perks}</div>` : ''}${nyChallengeHtml(e)}${jupHtml(e)}
         ${canJoin(e) ? '' : `<div class="ev-need">${t('upd_ver', { a: esc(APP_VERSION), b: esc(e.min_version) })}</div>
         <button class="btn small primary ev-upd" data-upd="${e.id}">${Art.icon('download')} ${t('upd_join')}</button>`}</div>`;
     }).join('');
   }
-  $('#m-events').addEventListener('click', e => { const b = e.target.closest('[data-upd]'); if (b) updateBox(events.find(x => String(x.id) === b.dataset.upd)); });
+  $('#m-events').addEventListener('click', e => { if (e.target.closest('[data-jup]')) return jupBox(); const b = e.target.closest('[data-upd]'); if (b) updateBox(events.find(x => String(x.id) === b.dataset.upd)); });
 
   let latestV = null;
   async function latestVersion() {
