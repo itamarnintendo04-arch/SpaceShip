@@ -2152,8 +2152,15 @@
   // the New Year event is built into the game: it follows the player's own clock, so it starts on January 1 at midnight
   // in every country on its own day and lasts the whole of January (double coins, a diamond for every won level).
   // It is a surprise: nothing is shown before January 1 (no "coming soon").
+  // DEV_NY_NOW: SpaceShip Dev only, for testing - the New Year event (and its challenge) is live right now, from December,
+  // until this build is replaced. Turn it off (false) in the next SpaceShip Dev build.
+  const DEV_NY_NOW = !!window.SS_DEV;
   function localEvents() {
-    const now = new Date(), y = now.getMonth() === 0 ? now.getFullYear() : 0;
+    const now = new Date();
+    if (DEV_NY_NOW && now.getMonth() === 11) { const y = now.getFullYear() + 1;
+      return [{ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
+        starts_at: new Date(y - 1, 11, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }]; }
+    const y = now.getMonth() === 0 ? now.getFullYear() : 0;
     if (!y) return [];
     return [{ id: 'newyear-' + y, local: 'ny', year: y, color: '#f59e0b', coins_mult: 2, gems_per_win: 1,
       starts_at: new Date(y, 0, 1).toISOString(), ends_at: new Date(y, 1, 1).toISOString() }];
