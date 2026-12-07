@@ -27,7 +27,8 @@ env:
 jobs:
   ios:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dev]')
-    runs-on: macos-latest
+    # a fixed macOS image (not macos-latest): the macos-latest queue was stuck for the iPhone build
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -96,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest, macos-14]   # macos-14: its own queue, apart from the iPhone build
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
