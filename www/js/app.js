@@ -51,6 +51,7 @@
   const defData = () => ({ coins: 100, ships: ['falcon'], avatars: [], skin: 'falcon', up: { weapon: 1, shield: 0, magnet: 0, life: 0 }, levels: {}, best: 0, ts: 0, gems: 0, worlds: [], slevels: {}, items: [] });
   let user = store.get('ss_user', null);
   let settings = store.get('ss_settings', { orientation: DESKTOP ? 'landscape' : 'portrait', sound: true });
+  if (window.SS_TV) settings.orientation = 'landscape';   // a TV is a wide screen: always play across it (ship flies right), never a tall strip
   let loadingGame = null, gameTrack = 'game';
   let friends = [], game = null, room = null, current = null, history = [];
   if (user) user.data = Object.assign(defData(), user.data || {});
@@ -1032,7 +1033,7 @@
     }).join('')}</div><div class="lv-page">`;
     for (let n = chapter * CHAPTER + 1; n <= Math.min(LEVELS, (chapter + 1) * CHAPTER); n++) {
       const stars = starsOf(D, g, n), open = unlockedLevel(D, n, g), next = open && !stars;
-      const chosen = sel && !sel.secret && sel.mode === 'level' && sel.level === n && (sel.world || 1) === g;
+      const chosen = sel && !sel.secret && !sel.jupiter && sel.mode === 'level' && sel.level === n && (sel.world || 1) === g;
       html += `<button data-bl="${bossLabel()}" class="lv g${g} ${levelCfg(n, g).boss ? 'boss' : ''} ${open ? '' : 'locked'} ${next ? 'next' : ''} ${chosen ? 'chosen' : ''}" data-lv="${n}" data-g="${g}" ${open ? '' : 'disabled'}>
         ${open ? `<b>${n}</b><div class="stars">${[1, 2, 3].map(i => Art.icon(i <= stars ? 'star' : 'starOff')).join('')}</div>` : Art.icon('lock') + (DEMO ? '<small class="lv-full">FULL</small>' : '')}</button>`;
     }
@@ -1789,7 +1790,8 @@
   let roomChapter = null, roomGal = null;
   const roomMembers = () => room ? [...room.members].sort((a, b) => (b.role === 'host') - (a.role === 'host') || String(a.joined).localeCompare(String(b.joined))) : [];
   const roomHost = () => roomMembers().find(m => m.role === 'host');
-  const pickLabel = p => !p ? '' : p.mode === 'endless' ? t('endless') : p.secret ? '✦ ' + t(WORLDS[p.secret.w - 1].id + '_name') + ' ' + p.secret.k + '/3'
+  const pickLabel = p => !p ? '' : p.mode === 'endless' ? t('endless') : p.jupiter ? '🪐 ' + t('ship_' + p.skin) + ' · ' + t('level_n', { n: p.jupiter })
+    : p.secret ? '✦ ' + t(WORLDS[p.secret.w - 1].id + '_name') + ' ' + p.secret.k + '/3'
     : ((p.world || 1) > 1 ? galIcons[p.world - 1] + ' ' + t('gal_' + p.world) + ' · ' : '') + t('level_n', { n: p.level });
   // which room a friend is in (from the lobby presence), so they can be asked to let us in
   const roomOf = id => { const m = Net.presenceOf(id); return m && m.room ? m.room : null; };
@@ -1825,7 +1827,9 @@
     if (isHost) {
       if (roomGal === null) roomGal = (room.pick && !room.pick.secret && room.pick.world) || topGal(user.data);
       if (roomChapter === null) roomChapter = Math.floor(((room.pick && !room.pick.secret && (room.pick.world || 1) === roomGal && room.pick.level) || topLevel(user.data, roomGal)) - 1) / CHAPTER | 0;
-      $('#c-pick').innerHTML = `<button class="btn small ${room.pick && room.pick.mode === 'endless' ? 'primary' : ''}" data-endless>${Art.icon('infinity')}${t('endless')}</button>` + levelPicker(user.data, roomChapter, room.pick, roomGal);
+      $('#c-pick').innerHTML = `<button class="btn small ${room.pick && room.pick.mode === 'endless' ? 'primary' : ''}" data-endless>${Art.icon('infinity')}${t('endless')}</button>`
+        + (jupLive() ? `<button class="btn small ${room.pick && room.pick.jupiter ? 'primary' : ''}" data-jup>🪐 ${t('jup_play')}</button>` : '')
+        + levelPicker(user.data, roomChapter, room.pick, roomGal);
       const allReady = ms.length >= 2 && ms.every(m => m.ready);
       $('#c-go').disabled = !allReady || !room.pick;
       $('#c-need').classList.toggle('hidden', allReady);
@@ -1848,6 +1852,7 @@
   $('#c-pick').addEventListener('click', e => {
     if (!room || room.role !== 'host') return;
     if (e.target.closest('[data-endless]')) { setPick({ mode: 'endless', level: 1 }); return; }
+    if (e.target.closest('[data-jup]')) { jupBox(sel => setPick(sel)); return; }
     const r = pickerClick(e); if (!r) return;
     if (r.gal != null) { roomGal = r.gal; roomChapter = null; renderLobby(); return; }
     if (r.chap != null) { roomChapter = r.chap; renderLobby(); return; }
@@ -1856,6 +1861,7 @@
   function setPick(p) { room.pick = p; room.setMeta({ pick: p }); renderLobby(); }
   function nextPick(p) { // the level after the one just played, in order
     if (!p || p.mode === 'endless') return p;
+    if (p.jupiter) return p.jupiter < JUP_LEVELS ? { mode: 'level', level: p.jupiter + 1, jupiter: p.jupiter + 1, skin: p.skin } : p;
     if (p.secret) return p.secret.k < 3 ? { mode: 'level', level: 1, secret: { w: p.secret.w, k: p.secret.k + 1 } } : p;
     const w = p.world || 1;
     if (p.level < LEVELS) return { mode: 'level', level: p.level + 1, world: w };
@@ -1899,7 +1905,7 @@
         }, 5000);
       },
       onMessage: (ev, p) => {
-        if (ev === 'start' && role === 'guest') startGame({ mode: p.mode, level: p.level, world: p.world || 1, secret: p.secret, H: p.H, coop: { room, role: 'guest' }, roster: p.roster });
+        if (ev === 'start' && role === 'guest') startGame({ mode: p.mode, level: p.level, world: p.world || 1, secret: p.secret, jupiter: p.jupiter || 0, skin: p.skin || null, H: p.H, coop: { room, role: 'guest' }, roster: p.roster });
         else if (ev === 'end' && role === 'guest' && game) { const r = p; setTimeout(() => game && onGameEnd(r), 200); }
         else if (ev === 'bye' && p && p.id) {   // a player pressed Leave: no need to wait
           if (p.host && role === 'guest') { clearTimeout(hostGoneT); hostGoneT = null; if (game) endGameAbrupt(t('host_left')); else { toast(t('host_left')); leaveRoom(); } }
@@ -1926,7 +1932,7 @@
     const p = pick || room.pick; if (!p) return;
     room.pick = p; room.setMeta({ pick: p });
     const roster = roomMembers().map(m => ({ id: m.id, handle: m.handle, name: m.name, avatar: m.avatar, skin: m.skin, stats: m.stats }));
-    startGame({ mode: p.mode, level: p.level, world: p.world || 1, secret: p.secret, coop: { room, role: 'host' }, roster });
+    startGame({ mode: p.mode, level: p.level, world: p.world || 1, secret: p.secret, jupiter: p.jupiter || 0, skin: p.skin || null, coop: { room, role: 'host' }, roster });
   }
   $('#c-create').addEventListener('click', () => openRoom(roomCode(), 'host'));
   $('#c-join').addEventListener('click', () => { const c = $('#c-code').value.trim().toUpperCase(); if (c.length !== 5) { $('#c-status').className = 'status err'; $('#c-status').textContent = t('room5'); return; } openRoom(c, 'guest'); });
@@ -2060,11 +2066,11 @@
       claimPlay(o);
       game = new Game($('#game'), {
         mode: o.mode, level: o.level, world: o.world || 1, secret: o.secret || null, orientation: settings.orientation, H: o.H, safeTop: safeTop + 4,
-        jupiter: o.jupiter || 0, me: o.skin ? Object.assign(meInfo(), { skin: o.skin }) : meInfo(), roster: o.roster, coop: o.coop, hd: DESKTOP, local2: !!o.local2,
+        jupiter: o.jupiter || 0, skin: o.skin || null, me: o.skin ? Object.assign(meInfo(), { skin: o.skin }) : meInfo(), roster: o.roster, coop: o.coop, hd: DESKTOP, local2: !!o.local2,
         p2: o.local2 ? { id: 'p2', handle: 'player2', name: t('player2'), skin: user.data.skin === 'viper' ? 'falcon' : 'viper', stats: myStats() } : null,
         onEnd: r => onGameEnd(r), onPauseKey: () => pause(), onRevive: g => askRevive(g),
       });
-      if (o.coop && o.coop.role === 'host') { room.send('start', { mode: o.mode, level: o.level, world: o.world || 1, secret: o.secret || null, H: game.H, roster: o.roster }); }
+      if (o.coop && o.coop.role === 'host') { room.send('start', { mode: o.mode, level: o.level, world: o.world || 1, secret: o.secret || null, jupiter: o.jupiter || 0, skin: o.skin || null, H: game.H, roster: o.roster }); }
       $('#g-pause').innerHTML = Art.icon(o.coop ? 'x' : 'pause');
     };
     setTimeout(start, Cap.ScreenOrientation ? 350 : 50);
@@ -2150,7 +2156,7 @@
     reportQuests(r, coop); if (!coop && !r.jupiter) reportTourney(r); nyCount(r);
     // in a room the next level is chosen for the host right away (levels are played in order)
     const roomNext = coop && room && room.role === 'host' && r.win && r.mode === 'level' ? nextPick(room.pick) : null;
-    if (roomNext && (roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
+    if (roomNext && (roomNext.jupiter || roomNext.secret || unlockedLevel(D, roomNext.level, roomNext.world || 1))) { room.pick = roomNext; room.setMeta({ pick: roomNext }); }
     const title = r.mode === 'endless' ? (newBest ? t('new_best') : t('game_over')) : r.win ? (r.mode === 'arena' ? t('arena_won') : t('victory')) : t('ship_hit');
     const stars = r.mode === 'level' && r.win ? `<div class="big-stars">${[1, 2, 3].map(i => Art.icon(i <= r.stars ? 'star' : 'starOff')).join('')}</div>` : '';
     const hasNext = r.jupiter ? r.win && r.jupiter < JUP_LEVELS && jupLive() : sec ? r.win && sec.k < 3 : r.mode === 'level' && r.win && (DEMO ? r.level < DEMO_LEVELS : (r.level < LEVELS || wld < GALS));
@@ -2325,7 +2331,7 @@
   }
   // choose a streamer ship and a Jupiter level (levels open in order, separately for every ship)
   let jupSel = null;
-  function jupBox() {
+  function jupBox(onPick) {   // onPick(sel): choose for a room instead of starting solo right away
     if (!jupLive()) { toast(t('jup_over'), 2500); return; }
     const D = user.data; jupSel = jupSel && JUP_SHIPS.includes(jupSel) ? jupSel : JUP_SHIPS[0];
     const draw = m => {
@@ -2339,7 +2345,9 @@
       <p class="small" id="jp-info"></p><div class="jp-levels" id="jp-levels"></div><button class="btn ghost" id="jp-close">${t('close')}</button>`, m => {
       draw(m);
       m.querySelector('#jp-ships').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { jupSel = b.dataset.s; draw(m); } };
-      m.querySelector('#jp-levels').onclick = e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled) startGame({ mode: 'level', level: +b.dataset.l, jupiter: +b.dataset.l, skin: jupSel }); };
+      m.querySelector('#jp-levels').onclick = e => { const b = e.target.closest('[data-l]'); if (b && !b.disabled) {
+        const sel = { mode: 'level', level: +b.dataset.l, jupiter: +b.dataset.l, skin: jupSel };
+        if (onPick) { closeModal(); onPick(sel); } else startGame(sel); } };
       m.querySelector('#jp-close').onclick = closeModal;
     });
   }

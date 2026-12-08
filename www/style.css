@@ -652,3 +652,4 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 /* remote focus: a clear ring on the element the TV remote is on */
 body.tv-remote :focus { outline: none; }
 body.tv-remote .tv-focus { outline: 3px solid #a78bfa; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(167,139,250,.25); border-radius: 12px; }
+body.tv-remote #t-orient, body.tv-remote #s-orient, body.tv-remote #g-rotate { display: none !important; }   /* a TV is always landscape: no orientation toggle, no "rotate your device" hint */

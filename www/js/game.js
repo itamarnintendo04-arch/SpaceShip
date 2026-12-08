@@ -247,7 +247,8 @@
       this.H = opts.H || this.autoH;
       this.resize();
       if (this.coop) { // everybody in the room, host first; the host runs the game for all
-        this.players = opts.roster.map(p => this.makePlayer(p, p.id === opts.me.id));
+        // Jupiter event co-op: everyone flies the streamer ship the host chose, so everyone earns progress on it
+        this.players = opts.roster.map(p => this.makePlayer(this.jup && opts.skin ? Object.assign({}, p, { skin: opts.skin }) : p, p.id === opts.me.id));
         this.me = this.players.find(p => p.local) || this.players[0];
       } else {
         this.players = [this.makePlayer(opts.me, true)];
