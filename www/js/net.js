@@ -32,6 +32,9 @@
     handleAvailable: h => rpc('handle_available', { p_handle: h }),
     register: (h, n, a) => rpc('register', { p_handle: h, p_name: n, p_avatar: a }),
     login: (id, s) => rpc('login', { p_id: id, p_secret: s }),
+    pairNew: () => rpc('pair_new', {}),                                              // TV: ask for a pairing code
+    pairApprove: (u, code) => rpc('pair_approve', { p_id: u.id, p_secret: u.secret, p_code: code }),  // phone approves it
+    pairPoll: code => rpc('pair_poll', { p_code: code }),                            // TV waits for the phone
     save: (u, data, best) => rpc('save_progress', { p_id: u.id, p_secret: u.secret, p_data: data, p_best: best | 0, p_name: u.name, p_avatar: u.avatar }),
     addFriend: (u, code) => rpc('add_friend', { p_id: u.id, p_secret: u.secret, p_code: code }),
     removeFriend: (u, fid) => rpc('remove_friend', { p_id: u.id, p_secret: u.secret, p_friend: fid }),

@@ -114,6 +114,7 @@
   const walletHtml = D => `<span class="wal">${coinHtml(D.coins)}</span><span class="wal gemc">${gemHtml(D.gems || 0)}</span>`;
   const errText = e => {
     const m = (e && e.message) || '';
+    if (m.includes('pair_bad_code')) return t('tv_bad_code');
     if (m.includes('handle_taken')) return t('e_handle_taken');
     if (m.includes('bad_handle')) return t('e_bad_handle');
     if (m.includes('code_not_found')) return t('e_code_not_found');
@@ -192,6 +193,7 @@
   // ---------- navigation ----------
   function show(name, push = true) {
     if (DEMO && name === 'register') name = 'menu';   // the demo has no sign-in or extra accounts
+    if (window.SS_TV && name === 'register') name = 'tvpair';   // the TV signs in by scanning a QR, not by typing
     if (current && push && current !== name) history.push(current);
     $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
     current = name;
@@ -265,6 +267,115 @@
     $('#r-google').classList.toggle('hidden', !!gPending || !GOOGLE_ON); $('#r-or').classList.toggle('hidden', !GOOGLE_ON && $('#r-offline').classList.contains('hidden'));
   }
   $('#r-avatars').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; regAvatar = b.dataset.av; renderRegister(); });
+
+  // ---------- TV: sign in by scanning a QR with a signed-in phone ----------
+  // The TV asks the server for a one-time code (pair_new), shows it as a QR that opens /pair on the phone; the phone
+  // (already signed in) approves it (pair_approve); the TV polls (pair_poll) and gets its own fresh session. No typing on the TV.
+  let tvPairCode = null, tvPairTimer = null, tvPairBusy = false;
+  const pairUrl = code => `https://${window.SS_DOMAIN || 'spaceship-site.vercel.app'}/pair?c=${code}`;
+  function tvStop() { clearTimeout(tvPairTimer); tvPairTimer = null; tvPairCode = null; }
+  function renderTvpair() { if (!tvPairCode && !tvPairBusy) tvPairNew(); }
+  async function tvPairNew() {
+    if (tvPairBusy) return; tvPairBusy = true; tvStop();
+    const st = $('#tv-status'); st.className = 'status'; st.textContent = t('tv_connecting');
+    $('#tv-code').textContent = '······'; $('#tv-qr').innerHTML = '';
+    try {
+      const r = await Net.pairNew(); tvPairCode = r.code;
+      $('#tv-code').textContent = r.code;
+      try { const qr = qrcode(0, 'M'); qr.addData(pairUrl(r.code)); qr.make(); $('#tv-qr').innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }
+      catch (e) { $('#tv-qr').textContent = pairUrl(r.code); }
+      st.textContent = t('tv_waiting');
+      tvPairTimer = setTimeout(tvPairPoll, 2500);
+    } catch (e) { st.className = 'status err'; st.textContent = t('e_offline'); tvPairTimer = setTimeout(() => { tvPairBusy = false; if (current === 'tvpair') tvPairNew(); }, 5000); }
+    finally { tvPairBusy = false; }
+  }
+  async function tvPairPoll() {
+    if (current !== 'tvpair' || !tvPairCode) return;
+    try {
+      const r = await Net.pairPoll(tvPairCode);
+      if (r && r.secret) { tvStop(); Sfx.init(); Sfx.power && Sfx.power(); return doFinishLogin(r); }   // the phone approved: sign in
+      if (r && r.error) return tvPairNew();                                                              // expired: a fresh code
+    } catch (e) { /* offline blip: keep waiting */ }
+    if (current === 'tvpair') tvPairTimer = setTimeout(tvPairPoll, 2500);
+  }
+  $('#tv-refresh').addEventListener('click', () => { Sfx.init(); tvPairNew(); });
+
+  // the phone side: a /pair deep link (from the TV's QR) or a typed code -> approve it for the signed-in player
+  function pairFromUrl(url) {
+    try { const u = new URL(url); const code = (u.searchParams.get('c') || u.searchParams.get('code') || '').trim().toUpperCase();
+      if (/^[A-Z0-9]{6}$/.test(code)) setTimeout(() => tvApprove(code), 600); } catch (e) {}
+  }
+  function tvApprove(code) {
+    if (!user || user.offline) { toast(t('tv_need_signin'), 4000); return; }
+    modal(`<div style="font-size:42px">📺</div><h2>${t('tv_approve_t')}</h2><p class="muted">${t('tv_approve_b')}</p>
+      <div class="tv-code" dir="ltr" style="margin:10px auto">${esc(code)}</div>
+      <button class="btn primary big" id="tv-ok">${t('tv_approve_go')}</button><button class="btn ghost" id="tv-no">${t('cancel')}</button>`, m => {
+      m.querySelector('#tv-no').onclick = closeModal;
+      m.querySelector('#tv-ok').onclick = async () => {
+        m.querySelector('#tv-ok').disabled = true;
+        try { await Net.pairApprove(user, code); closeModal(); toast(t('tv_approved'), 4000); }
+        catch (e) { m.querySelector('#tv-ok').disabled = false; toast(errText(e), 4000); }
+      };
+    });
+  }
+
+  // phone side without scanning: type the 6-character code the TV shows
+  function tvConnectPrompt() {
+    modal(`<div style="font-size:42px">📺</div><h2>${t('tv_connect')}</h2><p class="muted">${t('tv_connect_b')}</p>
+      <input id="tvc" dir="ltr" maxlength="7" placeholder="ABC123" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-align:center;font:900 26px/1 ui-monospace,monospace;letter-spacing:6px">
+      <button class="btn primary big" id="tvc-go">${t('tv_approve_go')}</button><button class="btn ghost" id="tvc-x">${t('cancel')}</button>`, m => {
+      const inp = m.querySelector('#tvc'); setTimeout(() => inp.focus(), 100);
+      inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
+      m.querySelector('#tvc-x').onclick = closeModal;
+      m.querySelector('#tvc-go').onclick = () => { const c = inp.value.trim(); if (c.length === 6) { closeModal(); tvApprove(c); } };
+    });
+  }
+
+  // ---------- TV: move around the menus with the remote (D-pad + OK) ----------
+  // Only on SpaceShip TV. In a level the arrows fly the ship (the game reads them); everywhere else they move a focus
+  // ring between buttons, and OK presses the focused one. A modal always takes the remote, even over a level (end screen, pause).
+  function initRemoteNav() {
+    document.body.classList.add('tv-remote');
+    let cur = null;
+    const modalOpen = () => { const m = $('#modal'); return m && !m.classList.contains('hidden'); };
+    const vis = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; };
+    const scope = () => modalOpen() ? $('#modal') : document.querySelector('.screen.on');
+    const items = () => { const root = scope(); if (!root) return [];
+      return [...root.querySelectorAll('button, a[href], input, textarea, select, [data-go], [data-back], [data-act], [tabindex]')].filter(el => !el.disabled && el.type !== 'hidden' && vis(el)); };
+    const ctr = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    function setFocus(el) { if (cur) cur.classList.remove('tv-focus'); cur = el || null;
+      if (cur) { cur.classList.add('tv-focus'); try { cur.focus({ preventScroll: true }); } catch (e) {} cur.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }
+    function ensure() { const list = items(); if (!list.length) return setFocus(null); if (!cur || !list.includes(cur)) setFocus(list[0]); }
+    function move(dir) {
+      const list = items(); if (!list.length) return;
+      if (!cur || !list.includes(cur)) return setFocus(list[0]);
+      const c = ctr(cur); let best = null, score = Infinity;
+      for (const el of list) { if (el === cur) continue; const p = ctr(el), dx = p.x - c.x, dy = p.y - c.y;
+        let fwd, side;
+        if (dir === 'left') { if (dx > -4) continue; fwd = -dx; side = Math.abs(dy); }
+        else if (dir === 'right') { if (dx < 4) continue; fwd = dx; side = Math.abs(dy); }
+        else if (dir === 'up') { if (dy > -4) continue; fwd = -dy; side = Math.abs(dx); }
+        else { if (dy < 4) continue; fwd = dy; side = Math.abs(dx); }
+        const sc = fwd + side * 2.2; if (sc < score) { score = sc; best = el; }   // prefer aligned, then nearest
+      }
+      if (best) setFocus(best);
+    }
+    addEventListener('keydown', e => {
+      const flying = current === 'game' && !modalOpen();
+      if (/^Arrow/.test(e.key)) { if (flying) return; e.preventDefault(); ensure(); move(e.key.slice(5).toLowerCase()); }
+      else if (e.key === 'Enter') {
+        if (flying) return;
+        if (!cur || !items().includes(cur)) { ensure(); return; }
+        if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA') { cur.focus(); return; }
+        e.preventDefault(); cur.click();
+      }
+    }, true);
+    // the screen or a modal changed: put the ring on something sensible
+    let mt = 0; const refocus = () => { clearTimeout(mt); mt = setTimeout(ensure, 90); };
+    new MutationObserver(refocus).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled'] });
+    setTimeout(ensure, 400);
+  }
+  if (window.SS_TV) initRemoteNav();
   $('#r-handle').addEventListener('input', e => {
     const v = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''); if (v !== e.target.value) e.target.value = v;
     clearTimeout(checkT); checkT = setTimeout(checkHandle, 350);
@@ -629,7 +740,7 @@
         <input id="s-vol" type="range" min="1" max="100" step="1" value="${settings.musicVol}" ${settings.music ? '' : 'disabled'}></label>
       ${user.offline ? '' : `<div class="sec"><h3>🔔 ${t('push_title')}</h3><p class="muted small">${t('push_note')}</p>
         <button class="btn small primary" id="s-push">🌐 ${t('push_btn')}</button><div class="row"><small class="muted" id="s-push-st"></small><button class="chip" id="s-push-test">${t('push_test')}</button></div></div>`}
-      <div class="row wrap">${user.offline ? '' : `<button class="btn small" id="s-devices">📱 ${t('my_devices')}</button>`}<button class="btn small" id="s-support">🛟 ${t('support')}</button></div>
+      <div class="row wrap">${user.offline ? '' : `<button class="btn small" id="s-devices">📱 ${t('my_devices')}</button>`}${!user.offline && !window.SS_TV ? `<button class="btn small" id="s-tv">📺 ${t('tv_connect')}</button>` : ''}<button class="btn small" id="s-support">🛟 ${t('support')}</button></div>
       ${window.Cutscene ? `<button class="btn small" id="s-watch">🎬 ${t('watch_intro')}</button>` : ''}
       <div class="sec look-ui"><h3>🖌️ ${t('ui_design')}</h3><p class="muted small">${t('ui_design_note')}</p>
         <div class="look-grid">${Object.keys(THEMES).map(id => `<button class="look-it ${(THEMES[settings.theme] ? settings.theme : 'galaxy') === id ? 'on' : ''}" data-theme-id="${id}"><span class="theme-sw" style="background:radial-gradient(circle at 70% 20%, ${THEMES[id].bg[0]}, ${THEMES[id].bg[2]})"><i style="background:linear-gradient(90deg, ${THEMES[id].g.join(', ')})"></i></span><small>${t('th_' + id)}</small></button>`).join('')}</div>
@@ -657,6 +768,7 @@
       on('#s-x', closeModal);
       on('#s-lang', () => { closeModal(); pickLanguage(); });
       on('#s-fnotif', () => { settings.friendNotif = settings.friendNotif === false; saveSettings(); syncPushPrefs(); openSettings(); });
+      on('#s-tv', () => { closeModal(); tvConnectPrompt(); });
       on('#s-push', () => { closeModal(); openSiteNotify(); });
       on('#s-push-test', async () => { const r = await Net.pushSend(user, 'test', IOS_KIND ? {} : { device: DEVICE }); toast(r && r.sent ? t('push_test_sent') : t('push_none'), 3500); });
       const ps = m.querySelector('#s-push-st');
@@ -2473,6 +2585,7 @@
     if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/gift/.test(url) || /^https:\/\/[^/]+\/gift\b/.test(url)) giftFromUrl(url);
     else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/club/.test(url) || /^https:\/\/[^/]+\/club\b/.test(url)) clubFromUrl(url);
     else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/open/.test(url) || /^https:\/\/[^/]+\/open\b/.test(url)) openFromNotification(url);
+    else if (/^com\.spaceship\.game(\.dev|\.tv)?:\/\/pair/.test(url) || /^https:\/\/[^/]+\/pair\b/.test(url)) pairFromUrl(url);
     else if (/^(file|content):/i.test(url) && Cap.Filesystem) openKeyFileUrl(url);
   };
   if (Cap.App) {
@@ -3149,7 +3262,7 @@
     loadMyCustom();
     claimSecretToken(); setTimeout(claimLinkGift, 1200); setTimeout(claimClubLink, 1400); setTimeout(syncPushPrefs, 2000); setTimeout(registerDevice, 2500);
   }
-  const renders = { register: renderRegister, menu: renderMenu, levels: renderLevels, shop: renderShop, friends: renderFriends, board: renderBoard, coop: renderCoop };
+  const renders = { register: renderRegister, tvpair: renderTvpair, menu: renderMenu, levels: renderLevels, shop: renderShop, friends: renderFriends, board: renderBoard, coop: renderCoop };
   icons(); I18N.apply(); $('#r-lang').innerHTML = langLabel();
   setTimeout(() => loadEvents(true), 1200);
   // web: returning from Google's sign-in page (?code=…)
@@ -3177,7 +3290,7 @@
   if (DEMO && user) { user.data.ships = DEMO_SHIPS.slice(); if (!DEMO_SHIPS.includes(user.data.skin)) user.data.skin = 'falcon'; }
   // ---------- loading screen: a mini level to play while the game connects to the server ----------
   function bootLoading() {
-    const enter = () => { if (!user) show('register'); else { show('menu'); if (!user.offline) afterLogin(); } resumePendingToken(); };
+    const enter = () => { if (!user) show(window.SS_TV ? 'tvpair' : 'register'); else { show('menu'); if (!user.offline) afterLogin(); } resumePendingToken(); };
     if (/[?&]skipintro\b/.test(location.search)) return enter();
     show('loading', false);
     let ready = false;

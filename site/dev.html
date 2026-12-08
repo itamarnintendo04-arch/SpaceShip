@@ -216,7 +216,7 @@
   else if (q.get('setup')) gate(T.setup);
   var startTab = location.pathname.indexOf('/coupons') > 0 || location.hash === '#coupons' ? 'coupons' : location.hash === '#ships' ? 'ships' : 'builds';
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
-  var KIND = [[/unsigned.*\.ipa$/i, 'iPhone (Sideloadly)'], [/\.ipa$/i, 'iPhone ✍️'], [/\.apk$/i, 'Android'], [/setup.*\.exe$/i, 'Windows'], [/portable.*\.exe$/i, 'Windows Portable'], [/\.dmg$/i, 'macOS'], [/\.appimage$/i, 'Linux']];
+  var KIND = [[/unsigned.*\.ipa$/i, 'iPhone (Sideloadly)'], [/\.ipa$/i, 'iPhone ✍️'], [/TV\.apk$/i, '📺 Android TV'], [/\.apk$/i, 'Android'], [/setup.*\.exe$/i, 'Windows'], [/portable.*\.exe$/i, 'Windows Portable'], [/\.dmg$/i, 'macOS'], [/\.appimage$/i, 'Linux']];
   var kind = function (n) { for (var i = 0; i < KIND.length; i++) if (KIND[i][0].test(n)) return KIND[i][1]; return n; };
   var mb = function (b) { return (b / 1048576).toFixed(b > 1e8 ? 0 : 1) + ' MB'; };
   if ($('gate').hidden) fetch('/api/dev/files', { credentials: 'same-origin' }).then(function (r) { return r.json().then(function (d) { return [r.status, d]; }); }).then(function (x) {

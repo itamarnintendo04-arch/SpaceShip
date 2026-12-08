@@ -14,6 +14,10 @@
       "destination": "/club.html"
     },
     {
+      "source": "/pair",
+      "destination": "/pair.html"
+    },
+    {
       "source": "/api/push/:path*",
       "destination": "https://unpzeskbzovolyqsqzna.supabase.co/functions/v1/push/:path*"
     },

@@ -184,6 +184,7 @@ if (domain && existsSync(pbx)) {
                 <data android:scheme="https" android:host="${host}" android:pathPrefix="/gift" />
                 <data android:scheme="https" android:host="${host}" android:pathPrefix="/club" />
                 <data android:scheme="https" android:host="${host}" android:pathPrefix="/open" />
+                <data android:scheme="https" android:host="${host}" android:pathPrefix="/pair" />
             </intent-filter>
         </activity>`);
       xml = xml.replace(/<application([^>]*)>/, `<application$1>\n        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />`);
@@ -198,4 +199,28 @@ if (domain && existsSync(pbx)) {
     }
     console.log('android: linked to ' + host + ' (App Links + passwords)');
   }
+}
+
+// Android TV / Google TV (SpaceShip TV only): make it a leanback app so it shows on the TV home row and works with a remote.
+if (SCHEME.endsWith('.tv') && existsSync(manifest)) {
+  let xml = readFileSync(manifest, 'utf8');
+  // a TV does not need a touchscreen, and leanback (the TV UI) is supported but not required (also installs on phones)
+  if (!xml.includes('android.software.leanback')) {
+    xml = xml.replace(/<manifest([^>]*)>/, `<manifest$1>
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />`);
+  }
+  // show on the Android TV launcher: add LEANBACK_LAUNCHER next to the normal LAUNCHER category
+  if (!xml.includes('LEANBACK_LAUNCHER')) {
+    xml = xml.replace('<category android:name="android.intent.category.LAUNCHER" />',
+      `<category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />`);
+  }
+  // the banner tile the TV home screen shows (320x180, drawn by scripts/tv-banner.py)
+  if (!/<application[^>]*android:banner/.test(xml)) {
+    xml = xml.replace(/<application([^>]*)>/, `<application$1 android:banner="@drawable/banner">`);
+  }
+  writeFileSync(manifest, xml);
+  console.log('android: SpaceShip TV (leanback launcher, banner, no touchscreen required)');
 }

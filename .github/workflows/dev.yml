@@ -92,6 +92,50 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: dev-android, path: SpaceShip-Dev.apk, retention-days: 3 }
 
+  # SpaceShip TV: the private Android TV / Google TV build (own app id com.spaceship.game.tv, leanback launcher, QR sign-in).
+  tv:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dev]')
+    runs-on: ubuntu-latest
+    env:
+      SS_SCHEME: com.spaceship.game.tv
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: npm ci && npm run vendor
+      - name: Make it SpaceShip TV
+        run: |
+          node scripts/dev-mark.mjs
+          node scripts/tv-mark.mjs
+          python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 scripts/dev-icon.py
+      - run: npx cap add android && node scripts/patch-native.mjs
+      - run: npx capacitor-assets generate --android --iconBackgroundColor '#05021a' --splashBackgroundColor '#05021a'
+      - name: TV banner
+        run: python3 scripts/tv-banner.py
+      - name: Set version
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"dev-${{ github.run_number }}\"/" android/app/build.gradle
+      - run: npx cap sync android
+      - name: Build APK
+        run: |
+          mkdir -p ~/.android && cp android-debug.keystore ~/.android/debug.keystore
+          cd android && chmod +x gradlew
+          for i in 1 2 3 4; do ./gradlew assembleDebug --no-daemon && break; [ $i = 4 ] && exit 1; echo "retrying in $((i*60))s"; sleep $((i*60)); done
+          cp app/build/outputs/apk/debug/app-debug.apk ../SpaceShip-TV.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: dev-tv, path: SpaceShip-TV.apk, retention-days: 3 }
+
   desktop:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dev]')
     strategy:
@@ -124,8 +168,8 @@ jobs:
             dist-desktop/*.dmg
 
   release:
-    needs: [ios, android, desktop]
-    if: ${{ !cancelled() && (needs.ios.result == 'success' || needs.android.result == 'success' || needs.desktop.result == 'success') }}
+    needs: [ios, android, tv, desktop]
+    if: ${{ !cancelled() && (needs.ios.result == 'success' || needs.android.result == 'success' || needs.tv.result == 'success' || needs.desktop.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -148,6 +192,7 @@ jobs:
             |---|---|
             | iPhone / iPad | `SpaceShip-Dev-iOS-unsigned.ipa` (Sideloadly / AltStore) |
             | Android | `SpaceShip-Dev.apk` |
+            | Android TV / Google TV | `SpaceShip-TV.apk` (own app id `com.spaceship.game.tv`, sign in by scanning a QR with your phone) |
             | Windows | `SpaceShip-Dev-Setup-….exe` or `SpaceShip-Dev-Portable-….exe` |
             | macOS | `SpaceShip-Dev-…-mac.dmg` |
             | Linux | `SpaceShip-Dev-…-linux.AppImage` |
