@@ -91,9 +91,27 @@
     }
     ctx.restore();
   }
+  // the Happy New Year ship wears a different colour theme every year (gold, ruby, emerald, sapphire, violet, rose),
+  // so each New Year it looks new. The theme follows the current year, cycling through the palettes below.
+  const NY_PALETTES = [
+    { body: '#fef3c7', accent: '#b45309', glow: '#facc15', text: '#fde047', star: ['#f472b6', '#38bdf8'], dot: ['#a3e635', '#fb923c'] }, // 2027 gold
+    { body: '#fee2e2', accent: '#991b1b', glow: '#f43f5e', text: '#fecaca', star: ['#fca5a5', '#fb7185'], dot: ['#fda4af', '#f59e0b'] }, // 2028 ruby
+    { body: '#dcfce7', accent: '#065f46', glow: '#34d399', text: '#a7f3d0', star: ['#6ee7b7', '#fbbf24'], dot: ['#86efac', '#22d3ee'] }, // 2029 emerald
+    { body: '#dbeafe', accent: '#1e3a8a', glow: '#60a5fa', text: '#bfdbfe', star: ['#93c5fd', '#a78bfa'], dot: ['#7dd3fc', '#f472b6'] }, // 2030 sapphire
+    { body: '#ede9fe', accent: '#5b21b6', glow: '#a78bfa', text: '#ddd6fe', star: ['#c4b5fd', '#f0abfc'], dot: ['#c084fc', '#38bdf8'] }, // 2031 violet
+    { body: '#ffe4e6', accent: '#9d174d', glow: '#fb7185', text: '#fecdd3', star: ['#f9a8d4', '#fcd34d'], dot: ['#fda4af', '#f472b6'] }, // 2032 rose
+  ];
+  function nyRecolor(k, year) {
+    const p = NY_PALETTES[((year - 2027) % NY_PALETTES.length + NY_PALETTES.length) % NY_PALETTES.length];
+    const slot = [p.text, p.text, '#ffffff', p.star[0], p.star[1], p.dot[0], p.dot[1]];   // by layer order in the design
+    const design = (k.design || []).map((d, i) => slot[i] ? Object.assign({}, d, { fill: slot[i] }) : d);
+    return Object.assign({}, k, { body: p.body, accent: p.accent, glow: p.glow, design });
+  }
+
   function drawShip(ctx, id, s, t, thrust = 1) {
     let k = SHIPS.find(x => x.id === id);
     if (!k) { if (typeof id === 'string' && id.startsWith('c-') && Art.onUnknown) Art.onUnknown(id); k = SHIPS[0]; }
+    if (id === 'newyear') k = nyRecolor(k, (typeof Art.nyYear === 'function' ? Art.nyYear() : 0) || new Date().getFullYear());
     t = t || 0;
     ctx.save();
     if (k.fx === 'ghost') ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 4);
