@@ -1942,6 +1942,8 @@
   async function inviteFriend(fid, who) {
     const f = friends.find(x => x.id === fid) || who; if (!f) return;
     if (!room || room.role !== 'host') openRoom(roomCode(), 'host');
+    // also push a notification so a backgrounded/closed device (e.g. Android, which drops the realtime socket in the background) still gets the invite; skip the push if they are live right now
+    Net.pushSend(user, 'invite', { target: fid, code: room.code, skip: Net.isOnline(fid) ? [fid] : [] }).catch(() => {});
     try { await Net.sendInvite(fid, { code: room.code, from: { handle: user.handle, name: user.name, avatar: user.avatar } }); toast(t('invite_sent', { h: at(f.handle) })); }
     catch (e) { toast(t('invite_fail')); }
   }
@@ -2571,11 +2573,12 @@
     catch (e) { toast(errText(e), 4000); }
   }
   function openFromNotification(url) {
-    let go = '', party = '';
-    try { const u = new URL(url); go = u.searchParams.get('go') || ''; party = u.searchParams.get('party') || ''; } catch (e) {}
+    let go = '', party = '', coopRoom = '';
+    try { const u = new URL(url); go = u.searchParams.get('go') || ''; party = u.searchParams.get('party') || ''; coopRoom = (u.searchParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); } catch (e) {}
     const run = () => {
       if (!user || user.offline || current === 'register') return setTimeout(run, 800);
       if (game) return;
+      if (go === 'coop' && coopRoom.length === 5) { show('coop'); return setTimeout(() => openRoom(coopRoom, 'guest'), 400); }   // a game invite: jump straight into the room
       if (go === 'friends' || go === 'parties' || go === 'chat') { friendTab = go === 'friends' ? 'friends' : 'parties'; show('friends'); }
       if (go === 'chat' && party) setTimeout(() => { if (parties.some(p => p.id === party)) openChat(party); }, 900);
     };
@@ -2772,6 +2775,30 @@
       im.src = url;
     });
   }
+  // a small perceptual hash (dHash, 56-bit) of an image, as a decimal string — used for the copyright blocklist
+  function imageHash(dataUrl) {
+    return new Promise(res => {
+      try {
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const W = 8, H = 8, c = document.createElement('canvas'); c.width = W; c.height = H;
+            const x = c.getContext('2d'); x.drawImage(im, 0, 0, W, H);
+            const p = x.getImageData(0, 0, W, H).data; let bits = 0n, i = 0n;
+            for (let y = 0; y < H; y++) for (let xx = 0; xx < W - 1; xx++) {
+              const a = (y * W + xx) * 4, b = (y * W + xx + 1) * 4;
+              const ga = p[a] * 0.299 + p[a + 1] * 0.587 + p[a + 2] * 0.114;
+              const gb = p[b] * 0.299 + p[b + 1] * 0.587 + p[b + 2] * 0.114;
+              if (ga < gb) bits |= (1n << i); i++;
+            }
+            res(bits.toString());
+          } catch (e) { res(null); }
+        };
+        im.onerror = () => res(null);
+        im.src = dataUrl;
+      } catch (e) { res(null); }
+    });
+  }
   function workshop() {
     if (!user || user.offline) return toast(t('ws_online'));
     const D = user.data;
@@ -2898,10 +2925,15 @@
       // a picture from the gallery becomes a sticker (made small on the phone first: up to 128 px)
       pane.addEventListener('change', async e => {
         if (e.target.id !== 'ws-file' || !e.target.files || !e.target.files[0]) return;
+        const fileInput = e.target;
         try {
-          const d = await shrinkImage(e.target.files[0], 128);
+          const d = await shrinkImage(fileInput.files[0], 128);
+          // copyright guard: reject known-infringing images, then require the player to attest to the rights
+          try { const hash = await imageHash(d); if (hash && await Net.imageBlocked(hash)) { fileInput.value = ''; return toast(t('ws_copyright_blocked'), 4000); } } catch (chkErr) { /* check unavailable: still require the attestation below */ }
+          if (!confirm(t('ws_copyright_confirm'))) { fileInput.value = ''; return; }
           spec.stickers.push({ k: 'img', d, x: 0, y: 0, s: 30, r: 0, c: '#ffffff' }); sel = spec.stickers.length - 1; refresh(); draw();
         } catch (err) { toast(t('ws_img_bad')); }
+        fileInput.value = '';
       });
       pane.addEventListener('input', e => {
         const el = e.target, st = spec.stickers[sel];

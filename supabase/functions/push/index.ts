@@ -2,7 +2,7 @@
 //   GET  /push/key        the site's public VAPID key (the key pair is made here on first use and kept in push_vapid)
 //   POST /push/subscribe  { token, subscription, lang, ua } - a browser that allowed notifications on /notify
 //   POST /push/send       { id, secret, kind, target?, party?, skip? } - the game asks the site to notify players
-//                          kind: poke | friend_request | party_msg | party_call | test
+//                          kind: poke | friend_request | invite | party_msg | party_call | test
 // Players' choices are respected: Friend notifications off (push_prefs.friends) and muted parties (push_prefs.muted).
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -123,6 +123,18 @@ Deno.serve(async req => {
         return json(await deliver([target], l => kind === 'poke'
           ? { title: tx(l, 'poke_title'), body: tx(l, 'poke_body', { h }), url: OPENQ + 'go=friends', tag: 'ss-poke-' + id }
           : { title: NAME, body: tx(l, 'n_friend_request', { h }), url: OPENQ + 'go=friends', tag: 'ss-fr-' + id }));
+      }
+
+      // a 1:1 game invite: wake the friend's device even when the app is in the background (Android drops the realtime socket there)
+      if (kind === 'invite') {
+        const target = String(b.target || '');
+        if (!target || target === id || skip.has(target)) return json({ sent: 0 });
+        if (await recent(id, kind, target, 50)) return json({ sent: 0, throttled: true });
+        const pr = (await prefsOf([target])).get(target);
+        if (pr && pr.friends === false) return json({ sent: 0, off: true });
+        const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+        await log(target);
+        return json(await deliver([target], l => ({ title: tx(l, 'game_invite'), body: h + ' ' + tx(l, 'invites_you'), url: code ? OPENQ + 'go=coop&room=' + code : OPENQ + 'go=friends', tag: 'ss-inv-' + id })));
       }
 
       if (kind === 'party_msg' || kind === 'party_call') {

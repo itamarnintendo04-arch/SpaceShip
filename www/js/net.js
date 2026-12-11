@@ -83,6 +83,8 @@
     customUpdate: (u, ship, name, spec) => rpc('custom_ship_update', { p_id: u.id, p_secret: u.secret, p_ship: ship, p_name: name, p_spec: spec }),
     customMine: u => rpc('custom_ships_mine', { p_id: u.id, p_secret: u.secret }),
     customGet: ids => rpc('custom_ships_get', { p_ids: ids }),
+    // copyright guard: is this image's perceptual hash close to a blocked one?
+    imageBlocked: hash => rpc('check_blocked_image', { p_hash: String(hash) }),
     wheelSpin: (u, paid) => rpc('wheel_spin', { p_id: u.id, p_secret: u.secret, p_paid: !!paid }),
     shipStar: (u, ship) => rpc('ship_star', { p_id: u.id, p_secret: u.secret, p_ship: ship }),
     stickerPack: u => rpc('sticker_pack', { p_id: u.id, p_secret: u.secret }),
