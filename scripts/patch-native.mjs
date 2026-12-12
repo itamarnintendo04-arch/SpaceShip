@@ -201,6 +201,44 @@ if (domain && existsSync(pbx)) {
   }
 }
 
+// Android: release signing for a Play-ready AAB. The upload keystore and its passwords come from env vars
+// (ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), set in CI from
+// GitHub secrets. With no keystore, release builds stay unsigned and the debug APK (assembleDebug) is unaffected.
+{
+  const gradle = 'android/app/build.gradle';
+  if (existsSync(gradle)) {
+    let g = readFileSync(gradle, 'utf8');
+    if (!g.includes('ANDROID_KEYSTORE_FILE')) {
+      g += `
+// --- SpaceShip: upload signing for the Play Store (keystore supplied by CI via env vars) ---
+android {
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            def ksPath = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (ksPath != null && !ksPath.isEmpty() && file(ksPath).exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+`;
+      writeFileSync(gradle, g);
+      console.log('android: release signing config added (keystore from env)');
+    }
+  }
+}
+
 // Android TV / Google TV (SpaceShip TV only): make it a leanback app so it shows on the TV home row and works with a remote.
 if (SCHEME.endsWith('.tv') && existsSync(manifest)) {
   let xml = readFileSync(manifest, 'utf8');

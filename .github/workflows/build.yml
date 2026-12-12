@@ -112,6 +112,28 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../SpaceShip.apk
       - uses: softprops/action-gh-release@v2
         with: { tag_name: '${{ needs.release.outputs.tag }}', files: SpaceShip.apk }
+      # A signed Android App Bundle for Google Play. Needs these repo secrets (Settings -> Secrets -> Actions):
+      #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+      # Without them this step is skipped and only the sideload APK above is published.
+      - name: Build signed AAB (Play Store)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "No upload keystore secret set - skipping AAB (sideload APK still published)"; exit 0; fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          cd android && chmod +x gradlew
+          for i in 1 2 3 4; do ./gradlew bundleRelease --no-daemon && break; [ $i = 4 ] && exit 1; echo "retrying in $((i*60))s"; sleep $((i*60)); done
+          cp app/build/outputs/bundle/release/app-release.aab "../SpaceShip-${{ needs.release.outputs.version }}.aab"
+      - name: Publish AAB
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.release.outputs.tag }}
+          files: SpaceShip-*.aab
+          fail_on_unmatched_files: false
 
   desktop:
     needs: release
