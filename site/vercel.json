@@ -1,5 +1,31 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/dev",
+      "has": [{ "type": "host", "value": "spaceship.games.itamaros.online" }],
+      "destination": "https://spaceship-site.vercel.app/dev",
+      "permanent": false
+    },
+    {
+      "source": "/dev/:path*",
+      "has": [{ "type": "host", "value": "spaceship.games.itamaros.online" }],
+      "destination": "https://spaceship-site.vercel.app/dev/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/dev-alerts",
+      "has": [{ "type": "host", "value": "spaceship.games.itamaros.online" }],
+      "destination": "https://spaceship-site.vercel.app/dev-alerts",
+      "permanent": false
+    },
+    {
+      "source": "/dev-alerts/:path*",
+      "has": [{ "type": "host", "value": "spaceship.games.itamaros.online" }],
+      "destination": "https://spaceship-site.vercel.app/dev-alerts/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/.well-known/apple-app-site-association",
