@@ -139,7 +139,7 @@
 <script src="/js/ship-names.js"></script>
 <script>
   // the admin page for SpaceShip Dev: private development builds, and the coupon maker. English or Hebrew, like the rest of the site
-  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  var he = false;  // Hebrew removed from the site (English only)
   var T = he ? {
     sub: 'גרסת הפיתוח הפרטית · מנהלי הריפו ובודקים', gate: 'כדי להיכנס לאזור הפיתוח צריך להתחבר עם חשבון GitHub שמוגדר כמנהל (Admin) בריפו של SpaceShip.',
     mfa_bad3: 'הקוד או הטוקן לא נכונים. נשארו {n} ניסיונות.', mfa_more: 'וגם: טוקן הפיתוח שלך (מההגדרות של SpaceShip Dev).',

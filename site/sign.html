@@ -60,7 +60,7 @@
   // SpaceShip iPhone signer: the newest SpaceShip .ipa is signed right here in the browser with the person's own
   // certificate (.p12 + password) and provisioning profile. Nothing is uploaded: the certificate never leaves this device.
   // Signing engine: zsign (MIT, github.com/zhlynn/zsign) built for the browser (zsign-wasm 0.0.4, /sign/zsign-wasm.min.js).
-  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  var he = false;  // Hebrew removed from the site (English only)
   var T = he ? {
     title: 'חותם ל-iPhone', sub: 'חותמים את גרסת SpaceShip העדכנית עם התעודה שלכם, ישירות בדפדפן. התעודה והסיסמה לא עולות לשרת.',
     p12: 'תעודה (‎.p12)', prov: 'פרופיל (‎.mobileprovision)', pass: 'סיסמת התעודה', pick: 'בחירת קובץ…', go: '✍️ חתימה וקישור התקנה',

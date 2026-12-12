@@ -29,7 +29,7 @@
 <script>
   // Back from "Continue with Google": hand the sign-in result (?code=… or ?error=…) to the app.
   // ?app=dev sends it to SpaceShip Dev, ?app=beta to SpaceShip Beta, instead of the regular game.
-  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  var he = false;  // Hebrew removed from the site (English only)
   if (he) { document.documentElement.lang = 'he'; document.documentElement.dir = 'rtl'; }
   var q = new URLSearchParams(location.search), app = q.get('app') === 'dev' ? 'com.spaceship.game.dev' : q.get('app') === 'beta' ? 'com.spaceship.game.beta' : 'com.spaceship.game';
   q.delete('app');

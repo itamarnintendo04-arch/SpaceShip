@@ -41,7 +41,7 @@
 </div></main>
 <script>
   // a one-time download link for SpaceShip Dev: works for the first person who presses Download, then shows an error
-  var he = /^he/.test((localStorage.getItem('ss_site_lang') || navigator.language || ''));
+  var he = false;  // Hebrew removed from the site (English only)
   var T = he ? {
     load: 'טוען…', sub: 'גרסת הפיתוח הפרטית של SpaceShip', go: '⬇️ הורדה', going: 'מכין את ההורדה…', once: 'הקישור הזה עובד פעם אחת בלבד: אחרי ההורדה הוא נסגר.',
     done: 'ההורדה התחילה!', done_sub: 'הקישור נסגר עכשיו. אחרי ההתקנה נכנסים עם החשבון הקיים שלך (מפתח כניסה) - לא פותחים חשבון חדש.',

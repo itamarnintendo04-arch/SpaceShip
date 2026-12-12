@@ -1,6 +1,6 @@
 // Website texts in the same 14 languages as the game. English is the default.
 window.SITE_LANGS = [
-  { id: 'en', name: 'English' }, { id: 'he', name: 'עברית', rtl: true }, { id: 'ar', name: 'العربية', rtl: true },
+  { id: 'en', name: 'English' }, { id: 'ar', name: 'العربية', rtl: true },
   { id: 'es', name: 'Español' }, { id: 'fr', name: 'Français' }, { id: 'de', name: 'Deutsch' }, { id: 'ru', name: 'Русский' },
   { id: 'pt', name: 'Português' }, { id: 'it', name: 'Italiano' }, { id: 'tr', name: 'Türkçe' }, { id: 'zh', name: '中文' },
   { id: 'ja', name: '日本語' }, { id: 'ko', name: '한국어' }, { id: 'hi', name: 'हिन्दी' },

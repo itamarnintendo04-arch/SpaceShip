@@ -2,9 +2,9 @@
 (function () {
   const L = window.SITE_I18N, LANGS = window.SITE_LANGS;
   const EN = L.en;
-  // English by default; the visitor can pick any of the 14 languages
+  // English by default; the visitor can pick any language offered in the picker (Hebrew is not offered)
   let lang = 'en';
-  try { const v = localStorage.getItem('ss_site_lang'); if (v && L[v]) lang = v; } catch (e) {}
+  try { const v = localStorage.getItem('ss_site_lang'); if (v && LANGS.some((l) => l.id === v)) lang = v; } catch (e) {}
   const T = (k, x) => String((L[lang] || EN)[k] || EN[k] || '').replace('{x}', x || '');
 
   // which device is this?

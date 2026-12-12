@@ -1,8 +1,10 @@
 // SpaceShip translations. Default language: English.
 // Each entry: [en, he, ar, es, fr, de, ru, pt, it, tr, zh, ja, ko, hi]. {name} = value filled in by the code.
 (function () {
+  // Data column order — must stay in sync with the arrays in S below. Hebrew stays a column here but is hidden from the picker (LANGS) so it is never shown or selectable.
+  const COLS = ['en', 'he', 'ar', 'es', 'fr', 'de', 'ru', 'pt', 'it', 'tr', 'zh', 'ja', 'ko', 'hi'];
   const LANGS = [
-    { id: 'en', name: 'English', dir: 'ltr' }, { id: 'he', name: 'עברית', dir: 'rtl' }, { id: 'ar', name: 'العربية', dir: 'rtl' },
+    { id: 'en', name: 'English', dir: 'ltr' }, { id: 'ar', name: 'العربية', dir: 'rtl' },
     { id: 'es', name: 'Español', dir: 'ltr' }, { id: 'fr', name: 'Français', dir: 'ltr' }, { id: 'de', name: 'Deutsch', dir: 'ltr' },
     { id: 'ru', name: 'Русский', dir: 'ltr' }, { id: 'pt', name: 'Português', dir: 'ltr' }, { id: 'it', name: 'Italiano', dir: 'ltr' },
     { id: 'tr', name: 'Türkçe', dir: 'ltr' }, { id: 'zh', name: '中文', dir: 'ltr' }, { id: 'ja', name: '日本語', dir: 'ltr' },
@@ -937,20 +939,20 @@
     shipd_crystal: ["A flying diamond", "יהלום מעופף", "ماسة طائرة", "Un diamante volador", "Un diamant volant", "Ein fliegender Diamant", "Летающий алмаз", "Um diamante voador", "Un diamante volante", "Uçan bir elmas", "飞行的钻石", "空飛ぶダイヤ", "날아다니는 다이아몬드", "उड़ता हीरा"],
     shipd_rainbow: ["Keeps changing colors", "מחליפה צבעים כל הזמן", "تغيّر ألوانها باستمرار", "Cambia de color sin parar", "Change sans cesse de couleur", "Wechselt ständig die Farbe", "Постоянно меняет цвет", "Muda de cor o tempo todo", "Cambia colore di continuo", "Sürekli renk değiştirir", "不断变换颜色", "色が変わり続ける", "계속 색이 바뀌어요", "लगातार रंग बदलता"],
   };
-  const IDX = Object.fromEntries(LANGS.map((l, i) => [l.id, i]));
+  const IDX = Object.fromEntries(COLS.map((id, i) => [id, i]));
   let lang = 'en';
   const I18N = {
     LANGS,
     get lang() { return lang; },
     get dir() { return (LANGS.find(l => l.id === lang) || LANGS[0]).dir; },
-    set(id) { lang = IDX[id] != null ? id : 'en'; document.documentElement.lang = lang; document.documentElement.dir = I18N.dir; },
+    set(id) { lang = LANGS.some(l => l.id === id) ? id : 'en'; document.documentElement.lang = lang; document.documentElement.dir = I18N.dir; },
     t(key, vars) {
       const row = S[key]; let s = row ? (row[IDX[lang]] || row[0]) : key;
       if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
       return s;
     },
     // adds a text at run time (e.g. a ship added on the server): map = { en: '...', he: '...' }, missing languages fall back to English
-    add(key, map) { if (!map || typeof map !== 'object') return; const en = map.en || Object.values(map)[0]; if (!en) return; S[key] = LANGS.map(l => map[l.id] || en); },
+    add(key, map) { if (!map || typeof map !== 'object') return; const en = map.en || Object.values(map)[0]; if (!en) return; S[key] = COLS.map(id => map[id] || en); },
     has(key) { return !!S[key]; },
     // fills elements marked with data-t (text) and data-tp (placeholder)
     apply(root) {
@@ -958,11 +960,11 @@
       (root || document).querySelectorAll('[data-tp]').forEach(e => { e.placeholder = I18N.t(e.dataset.tp); });
     },
     // best guess from the device language, English otherwise
-    detect() { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return IDX[n] != null ? n : 'en'; },
+    detect() { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); return LANGS.some(l => l.id === n) ? n : 'en'; },
   };
   window.I18N = I18N;
   // Numbers follow the player's COUNTRY (the region of the phone / computer settings), not the game's language:
-  // 2,027 in Israel or the US, 2.027 in Germany or Spain, 2 027 in France, 20,270 / 2,02,700 in India...
+  // 2,027 in the US or the UK, 2.027 in Germany or Spain, 2 027 in France, 20,270 / 2,02,700 in India...
   // Every number.toLocaleString() without a locale in the game goes through this. Digits stay 0-9 everywhere.
   const REGION = (() => {
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().locale; } catch (e) {}
