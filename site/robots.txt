@@ -10,4 +10,4 @@ Disallow: /open
 Disallow: /gift
 Disallow: /club
 
-Sitemap: https://spaceship-site.vercel.app/sitemap.xml
+Sitemap: https://spaceship.games.itamaros.online/sitemap.xml

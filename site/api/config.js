@@ -6,7 +6,7 @@ const REPO = 'itamarnintendo04-arch/SpaceShip';
 
 // ?manifest=ios: the install manifest of the signed iPhone app (SpaceShip-iOS.plist from the latest release), for
 // itms-services://?action=download-manifest&url=https://<site>/api/config?manifest=ios
-const SITE = 'https://spaceship-site.vercel.app';
+const SITE = 'https://spaceship.games.itamaros.online';
 module.exports = async (req, res) => {
   const mq = String((req.query || {}).manifest || '');
   if (mq === 'ios') return manifest(res);
