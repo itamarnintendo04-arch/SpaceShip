@@ -1,6 +1,9 @@
-// Sends SpaceShip email codes through Google (Gmail) SMTP.
-// Secrets (Edge Functions -> Secrets): GMAIL_USER (the sending address), GMAIL_APP_PASSWORD (a Google "App password").
-// Optional for a non-Gmail mailbox: SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465).
+// Sends SpaceShip email codes through SMTP (Gmail by default, or any provider on port 465).
+// Secrets (Edge Functions -> Secrets): GMAIL_USER (the SMTP username), GMAIL_APP_PASSWORD (the SMTP password / API key).
+// Optional for a non-Gmail provider: SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465),
+//   MAIL_FROM (the visible From address, when it differs from the SMTP username).
+// Example — a custom domain via Resend: SMTP_HOST=smtp.resend.com, SMTP_PORT=465,
+//   GMAIL_USER=resend, GMAIL_APP_PASSWORD=<Resend API key>, MAIL_FROM=no-reply@itamaros.online
 //   smtp_check {}                    -> checks the mail settings without sending anything
 //   set_start   {id, secret, email}  -> code to confirm a new email on the account
 //   login_start {handle, email}      -> code to sign in with @handle + email
@@ -133,8 +136,9 @@ function transport() {
   const user = (Deno.env.get('GMAIL_USER') || '').trim(), pass = (Deno.env.get('GMAIL_APP_PASSWORD') || '').replace(/\s+/g, '');
   if (!user || !pass) throw new Error('smtp_not_configured');
   const host = (Deno.env.get('SMTP_HOST') || 'smtp.gmail.com').trim(), port = Number(Deno.env.get('SMTP_PORT') || 465);
+  const from = (Deno.env.get('MAIL_FROM') || user).trim();   // visible From, when it differs from the SMTP username
   // Port 465 (implicit TLS): Supabase Edge Functions block outbound 25 and 587.
-  return { user, t: nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass }, connectionTimeout: 10000 }) };
+  return { user, from, t: nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass }, connectionTimeout: 10000 }) };
 }
 // Turns a mail error into a short reason the game can show.
 function reason(e: unknown) {
@@ -147,8 +151,8 @@ function reason(e: unknown) {
 }
 
 function mail(to: string, L: Txt, title: string, head: string, intro: string, code: string) {
-  const { user, t } = transport();
-  return t.sendMail({ from: `SpaceShip <${user}>`, to, subject: `${title}: ${code}`, html: template(L, head, intro, code),
+  const { from, t } = transport();
+  return t.sendMail({ from: `SpaceShip <${from}>`, to, subject: `${title}: ${code}`, html: template(L, head, intro, code),
     text: `${head}\n\n${intro}\n\n${code}\n\n${L.valid}\n${L.never}\n\n${L.ignore}` });
 }
 
@@ -157,7 +161,7 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json();
     if (b.action === 'smtp_check') {
-      try { const { user, t } = transport(); await t.verify(); return json({ ok: true, from: user.replace(/^(.).*(@.*)$/, '$1***$2') }); }
+      try { const { from, t } = transport(); await t.verify(); return json({ ok: true, from: from.replace(/^(.).*(@.*)$/, '$1***$2') }); }
       catch (e) {
         console.error('smtp_check', e);
         // names only (never values) of the secrets this function can see, to spot a misnamed secret
