@@ -11,5 +11,5 @@ window.SS_CONFIG = {
   // where CutVid sends the user back to the app (Android / iOS / desktop)
   OAUTH_APP_REDIRECT: 'com.spaceship.game://oauth',
   // "Continue with Google" comes back through the website, which hands the result to the app (site/oauth.html)
-  OAUTH_SITE_REDIRECT: 'https://spaceship.games.itamaros.online/oauth',
+  OAUTH_SITE_REDIRECT: 'https://spaceship-site.vercel.app/oauth',
 };

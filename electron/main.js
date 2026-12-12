@@ -5,7 +5,7 @@ const { app, BrowserWindow, shell, ipcMain, nativeImage } = require('electron');
 const SIGNIN_AUTH = 'https://unpzeskbzovolyqsqzna.supabase.co/auth/v1/authorize';
 const OAUTH_REDIRECT = 'com.spaceship.game://oauth';
 // Google comes back through the website (it would open the app); the desktop window catches that page first
-const SITE_OAUTH = 'https://spaceship.games.itamaros.online/oauth';
+const SITE_OAUTH = 'https://spaceship-site.vercel.app/oauth';
 const path = require('path');
 
 function createWindow() {
