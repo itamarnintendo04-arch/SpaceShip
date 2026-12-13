@@ -876,11 +876,27 @@
       toast(t('key_saved'), 3500);
     } catch (e) { copy(key); }
   }
+  // The app's custom URL scheme, used to hand the login back from the device's browser to the app.
+  const APP_SCHEME = window.SS_DEV ? 'com.spaceship.game.dev' : 'com.spaceship.game';
+  // Save / fill the login key through the device's REAL browser (Safari / Chrome), where the device's
+  // own password manager (iCloud Keychain, Google Password Manager) saves and autofills it for free -
+  // no paid developer account and no app<->site link needed. The browser hands the login back to the
+  // app with the com.spaceship.game://key deep link.
+  function saveKeyViaBrowser() {
+    if (!user || user.offline) return;
+    openExternal('https://' + SITE_HOST() + '/key?save=1&scheme=' + APP_SCHEME +
+      '&u=' + encodeURIComponent('@' + user.handle) + '&k=' + encodeURIComponent(makeKey(user)));
+  }
+  function loginKeyViaBrowser() {
+    openExternal('https://' + SITE_HOST() + '/key?scheme=' + APP_SCHEME);
+  }
   function saveLoginKey() {
     if (!user || user.offline) return;
     const key = makeKey(user), handle = '@' + user.handle;
     // a real form: password managers offer "Save password?" when it is submitted
     modal(`<div style="font-size:40px">🔑</div><h2>${t('save_key')}</h2><p class="muted small">${t('pw_save_note')}</p>
+      <button class="btn primary" id="kp-browser">🔐 ${t('pw_browser_save')}</button>
+      <div class="or"><span>${t('or')}</span></div>
       <form id="kp-form" class="col" action="#" method="post" autocomplete="on">
         <input name="username" id="kp-user" autocomplete="username" dir="ltr" value="${esc(handle)}" readonly>
         <input name="password" id="kp-pass" type="password" autocomplete="new-password" dir="ltr" value="${esc(key)}" readonly>
@@ -890,6 +906,7 @@
       <p class="muted small">${t('save_key_note')}</p>
       <button class="btn ghost" id="kp-x">${t('close')}</button>`, m => {
       m.querySelector('#kp-x').onclick = closeModal;
+      m.querySelector('#kp-browser').onclick = () => { closeModal(); saveKeyViaBrowser(); };
       m.querySelector('#kp-file').onclick = saveKeyFile;
       m.querySelector('#kp-form').onsubmit = async e => {
         e.preventDefault();
@@ -908,6 +925,7 @@
   }
   function keyLogin(prefill) {
     modal(`<div style="font-size:40px">🔑</div><h2>${t('key_login')}</h2><p class="muted small">${t('pw_login_note')}</p>
+      ${NATIVE ? `<button class="btn primary" id="k-browser" type="button">🔐 ${t('pw_browser_login')}</button><div class="or"><span>${t('or')}</span></div>` : ''}
       <form id="k-form" class="col" action="#" method="post" autocomplete="on">
         <input name="username" id="k-user" autocomplete="username" dir="ltr" placeholder="@handle" autocapitalize="off" spellcheck="false">
         <input name="password" id="k-in" type="password" autocomplete="current-password" dir="ltr" placeholder="SSK1.…" spellcheck="false">
@@ -919,6 +937,7 @@
       <button class="btn ghost" id="k-x">${t('cancel')}</button>`, m => {
       const st = m.querySelector('#k-st'), inp = m.querySelector('#k-in'), go = m.querySelector('#k-go'), form = m.querySelector('#k-form');
       m.querySelector('#k-x').onclick = closeModal;
+      const kbr = m.querySelector('#k-browser'); if (kbr) kbr.onclick = () => { closeModal(); loginKeyViaBrowser(); };
       const submit = () => (form.requestSubmit ? form.requestSubmit() : go.click());
       m.querySelector('#k-file').onchange = async e => { const f = e.target.files[0]; if (f) { inp.value = (await f.text()).trim(); submit(); } };
       const ks = m.querySelector('#k-saved');
@@ -2572,6 +2591,17 @@
     try { const r = await Net.joinParty(user, null, code); toast(t('joined_party', { x: r.name }), 3500); Sfx.init(); Sfx.power && Sfx.power(); friendTab = 'parties'; show('friends'); loadParties(); }
     catch (e) { toast(errText(e), 4000); }
   }
+  // the device's browser hands a saved login back to the app: com.spaceship.game://key?u=@handle&k=SSK1...
+  // (or ?done=1 after the browser saved it). The key is validated and used to sign in, same as the key file.
+  function keyFromUrl(url) {
+    try {
+      const u = new URL(url), k = (u.searchParams.get('k') || '').trim(), h = (u.searchParams.get('u') || '').trim();
+      const m = /SSK1\.[A-Za-z0-9_-]{20,}/.exec(k);
+      if (!m) { if (u.searchParams.get('done')) toast(t('pw_saved'), 3500); return; }
+      const prefill = (h ? 'Account: ' + h + '\n' : '') + m[0];
+      setTimeout(() => keyLogin(prefill), 300);
+    } catch (e) { /* not a key link */ }
+  }
   function openFromNotification(url) {
     let go = '', party = '', coopRoom = '';
     try { const u = new URL(url); go = u.searchParams.get('go') || ''; party = u.searchParams.get('party') || ''; coopRoom = (u.searchParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); } catch (e) {}
@@ -2597,6 +2627,7 @@
     else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/club/.test(url) || /^https:\/\/[^/]+\/club\b/.test(url)) clubFromUrl(url);
     else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/open/.test(url) || /^https:\/\/[^/]+\/open\b/.test(url)) openFromNotification(url);
     else if (/^com\.spaceship\.game(\.dev|\.tv)?:\/\/pair/.test(url) || /^https:\/\/[^/]+\/pair\b/.test(url)) pairFromUrl(url);
+    else if (/^com\.spaceship\.game(\.dev|\.beta)?:\/\/key/.test(url) || /^https:\/\/[^/]+\/key\b/.test(url)) keyFromUrl(url);
     else if (/^(file|content):/i.test(url) && Cap.Filesystem) openKeyFileUrl(url);
   };
   if (Cap.App) {

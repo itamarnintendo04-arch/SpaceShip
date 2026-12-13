@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your sign-in — SpaceShip</title>
+<meta name="theme-color" content="#05021a">
+<link rel="icon" href="/img/icon-256.png">
+<link rel="apple-touch-icon" href="/img/icon-256.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .kp { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; text-align: center; }
+  .kc { width: min(440px, 100%); padding: 28px 20px; border-radius: var(--r, 18px); background: var(--card, #120a2e); border: 1px solid var(--cyan, #22d3ee); }
+  .kc .btn { width: 100%; margin-top: 10px; }
+  .kc input { width: 100%; margin: 6px 0; padding: 12px; border-radius: 12px; border: 1px solid rgba(167,139,250,.4); background: rgba(5,2,26,.6); color: #fff; font-size: 16px; box-sizing: border-box; }
+  .kc p.sub { color: var(--muted, #a3a3c2); line-height: 1.6; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<main class="kp"><div class="kc">
+  <img src="/img/icon-256.png" alt="" width="76" height="76" style="border-radius:20px">
+  <h1 id="ttl">SpaceShip</h1>
+  <p class="sub" id="sub"></p>
+
+  <!-- SAVE: a real top-level submit so the browser offers "Save password?" and stores it
+       in the device's own password manager (iCloud Keychain / Google Password Manager). -->
+  <form id="save-f" class="hide" method="post" autocomplete="on">
+    <input name="username" id="save-u" autocomplete="username" dir="ltr" readonly>
+    <input name="password" id="save-p" type="password" autocomplete="current-password" dir="ltr">
+    <button class="btn primary" type="submit">🔐 Save to this device</button>
+  </form>
+
+  <!-- LOGIN: an empty form the device autofills from the saved password. -->
+  <form id="login-f" class="hide" autocomplete="on">
+    <input name="username" id="login-u" autocomplete="username" dir="ltr" placeholder="@handle">
+    <input name="password" id="login-p" type="password" autocomplete="current-password" dir="ltr" placeholder="Sign-in key">
+    <button class="btn primary" type="submit">Sign in &rarr;</button>
+    <p class="sub" id="login-hint"></p>
+  </form>
+
+  <a class="btn ghost" id="back" href="#">&larr; Back to SpaceShip</a>
+</div></main>
+<script>
+  var q = new URLSearchParams(location.search);
+  function scheme() {
+    var s = (q.get('scheme') || q.get('app') || 'com.spaceship.game').trim();
+    return /^com\.spaceship\.game(\.dev|\.beta)?$/.test(s) ? s : 'com.spaceship.game';
+  }
+  var APP = scheme();
+  document.getElementById('back').href = APP + '://key?done=1';
+
+  if (q.get('save')) {
+    var u = q.get('u') || '', k = q.get('k') || '';
+    var f = document.getElementById('save-f');
+    // app in the query string of the POST target, so the success page knows which app to return to
+    f.action = '/api/key-saved?app=' + encodeURIComponent(APP);
+    document.getElementById('save-u').value = u;
+    document.getElementById('save-p').value = k;
+    document.getElementById('ttl').textContent = 'Save your sign-in';
+    document.getElementById('sub').textContent = 'Tap “Save to this device”. Your phone will offer to save it to your passwords — next time you can sign in with one tap.';
+    f.classList.remove('hide');
+    // keep the secret key out of the address bar and history
+    try { history.replaceState(null, '', '/key?save=1'); } catch (e) {}
+  } else {
+    document.getElementById('ttl').textContent = 'Sign in';
+    document.getElementById('sub').textContent = 'Use the sign-in saved on this device.';
+    document.getElementById('login-hint').textContent = 'Tap a field and pick your saved SpaceShip password.';
+    var lf = document.getElementById('login-f');
+    lf.classList.remove('hide');
+    lf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var uu = document.getElementById('login-u').value.trim();
+      var pp = document.getElementById('login-p').value.trim();
+      var m = /SSK1\.[A-Za-z0-9_-]{20,}/.exec(pp);
+      if (!m) { document.getElementById('login-hint').textContent = 'No saved key found. Pick your saved SpaceShip password, or go back to the app and use the key file.'; return; }
+      location.href = APP + '://key?u=' + encodeURIComponent(uu) + '&k=' + encodeURIComponent(m[0]);
+    });
+  }
+</script>
+</body>
+</html>

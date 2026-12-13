@@ -32,6 +32,10 @@
       "destination": "/api/aasa"
     },
     {
+      "source": "/key",
+      "destination": "/key.html"
+    },
+    {
       "source": "/gift",
       "destination": "/gift.html"
     },
