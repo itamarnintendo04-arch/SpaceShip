@@ -893,22 +893,24 @@
   function saveLoginKey() {
     if (!user || user.offline) return;
     const key = makeKey(user), handle = '@' + user.handle;
-    // a real form: password managers offer "Save password?" when it is submitted
+    // iPhone: one button that opens the device's browser, where Safari saves the key for free.
+    // Every other device: a real form so the device's own password manager offers "Save password?".
+    const iOS = OS === 'ios';
     modal(`<div style="font-size:40px">🔑</div><h2>${t('save_key')}</h2><p class="muted small">${t('pw_save_note')}</p>
-      <button class="btn primary" id="kp-browser">🔐 ${t('pw_browser_save')}</button>
-      <div class="or"><span>${t('or')}</span></div>
-      <form id="kp-form" class="col" action="#" method="post" autocomplete="on">
+      ${iOS ? `<button class="btn primary" id="kp-browser">🔐 ${t('pw_browser_save')}</button>`
+            : `<form id="kp-form" class="col" action="#" method="post" autocomplete="on">
         <input name="username" id="kp-user" autocomplete="username" dir="ltr" value="${esc(handle)}" readonly>
         <input name="password" id="kp-pass" type="password" autocomplete="new-password" dir="ltr" value="${esc(key)}" readonly>
         <button class="btn primary" type="submit">🔐 ${t('pw_save_btn')}</button>
-      </form>
+      </form>`}
       <button class="btn small" id="kp-file">📄 ${t('pw_save_file')}</button>
       <p class="muted small">${t('save_key_note')}</p>
       <button class="btn ghost" id="kp-x">${t('close')}</button>`, m => {
       m.querySelector('#kp-x').onclick = closeModal;
-      m.querySelector('#kp-browser').onclick = () => { closeModal(); saveKeyViaBrowser(); };
+      const kpb = m.querySelector('#kp-browser'); if (kpb) kpb.onclick = () => { closeModal(); saveKeyViaBrowser(); };
       m.querySelector('#kp-file').onclick = saveKeyFile;
-      m.querySelector('#kp-form').onsubmit = async e => {
+      const kpform = m.querySelector('#kp-form');
+      if (kpform) kpform.onsubmit = async e => {
         e.preventDefault();
         let stored = false;
         if (nativePw()) {   // the phone's own "Save password?" sheet
@@ -925,7 +927,7 @@
   }
   function keyLogin(prefill) {
     modal(`<div style="font-size:40px">🔑</div><h2>${t('key_login')}</h2><p class="muted small">${t('pw_login_note')}</p>
-      ${NATIVE ? `<button class="btn primary" id="k-browser" type="button">🔐 ${t('pw_browser_login')}</button><div class="or"><span>${t('or')}</span></div>` : ''}
+      ${OS === 'ios' ? `<button class="btn primary" id="k-browser" type="button">🔐 ${t('pw_browser_login')}</button><div class="or"><span>${t('or')}</span></div>` : ''}
       <form id="k-form" class="col" action="#" method="post" autocomplete="on">
         <input name="username" id="k-user" autocomplete="username" dir="ltr" placeholder="@handle" autocapitalize="off" spellcheck="false">
         <input name="password" id="k-in" type="password" autocomplete="current-password" dir="ltr" placeholder="SSK1.…" spellcheck="false">
