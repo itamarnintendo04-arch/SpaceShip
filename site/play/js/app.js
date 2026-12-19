@@ -632,6 +632,7 @@
     $('#m-coins').innerHTML = walletHtml(user.data);
     updateWheelDot();
     loadGifts(); loadEvents(); loadQuests(); loadTourney();
+    loadStore().catch(() => {});   // sync items bought on other devices (entitlements are the source of truth)
     if (DEMO) {
       // every feature is shown, locked with FULL (a tap opens the full-version window)
       ['[data-act="endless"]', '[data-go="shop"]', '[data-go="coop"]', '[data-go="friends"]', '[data-go="board"]', '#m-workshop', '#m-wheel', '#m-arena', '#m-gift', '#m-quests', '#m-tourney']
@@ -2565,6 +2566,117 @@
     if (current === 'menu') $('#m-coins').innerHTML = walletHtml(D);
     if (current === 'shop') renderShop();
   }
+  // ---------- SpaceShip Store: optional real-money purchases (ships, skins, effects, items) ----------
+  // The game and the download stay free; no ads, no subscriptions. The STORE (catalog + ownership, below)
+  // is deliberately separate from BILLING: a 'demo' provider that never charges (for testing) now, and
+  // Xsolla later via a legally-managed merchant account + a signed server webhook. No card detail ever
+  // touches the game. Works the same on Web, PWA, Capacitor and Electron; ownership syncs across devices.
+  let storeCat = null, storeDemo = true, storeOwned = [];
+  async function loadStore(force) {
+    if (!user || user.offline) return null;
+    if (storeCat && !force) return storeCat;
+    const r = await Net.storeCatalog(user);
+    storeCat = r.products || []; storeDemo = !!r.demo; storeOwned = r.owned || [];
+    applyOwnedStore();   // bring items this account already bought to this device
+    return storeCat;
+  }
+  // cross-device sync: entitlements on the server are the source of truth; make sure the ships / skins they
+  // unlock are present in this device's save (currency is one-time on purchase, not re-granted here).
+  function applyOwnedStore() {
+    if (!user || !storeCat) return; const D = user.data; let changed = false;
+    storeOwned.forEach(pid => { const p = storeCat.find(x => x.id === pid), g = p && p.grants; if (!g) return;
+      (g.ships || []).forEach(id => { if (!D.ships.includes(id)) { D.ships.push(id); changed = true; } });
+      (g.avatars || []).forEach(id => { D.avatars = D.avatars || []; if (!D.avatars.includes(id)) { D.avatars.push(id); changed = true; } });
+      (g.items || []).forEach(id => { D.items = D.items || []; if (!D.items.includes(id)) { D.items.push(id); changed = true; } });
+    });
+    if (changed) save();
+  }
+  function applyStoreGrants(g) {
+    g = g || {}; const D = user.data;
+    if (g.coins) D.coins += Number(g.coins) || 0;
+    if (g.gems) D.gems = (D.gems || 0) + (Number(g.gems) || 0);
+    (g.ships || []).forEach(id => { if (!D.ships.includes(id)) D.ships.push(id); });
+    (g.avatars || []).forEach(id => { D.avatars = D.avatars || []; if (!D.avatars.includes(id)) D.avatars.push(id); });
+    (g.items || []).forEach(id => { D.items = D.items || []; if (!D.items.includes(id)) D.items.push(id); });
+    const ships = g.ships || []; if (ships.length && Art.SHIPS.some(s => s.id === ships[ships.length - 1])) { D.skin = ships[ships.length - 1]; shipAnim(D.skin); }
+    Sfx.init(); Sfx.coin(); save();
+    document.querySelectorAll('[data-coins]').forEach(e => { e.innerHTML = walletHtml(D); });
+    if (current === 'menu') $('#m-coins').innerHTML = walletHtml(D);
+    if (current === 'shop') renderShop();
+  }
+  const usd = c => '$' + ((Number(c) || 0) / 100).toFixed(2);
+  const prodTitle = p => (p.title && (p.title[I18N.lang] || p.title.en)) || p.id;
+  const prodSub = p => (p.subtitle && (p.subtitle[I18N.lang] || p.subtitle.en)) || '';
+  function prodPreview(p) {
+    const pv = p.preview || {}, g = p.grants || {};
+    if (pv.ship) return `<img class="st-ship" src="${Art.shipPreview(pv.ship, 120)}" alt="">`;
+    if (pv.avatar) return `<span class="st-av">${Art.avatar(pv.avatar)}</span>`;
+    if (pv.icon === 'gem' || (g.gems && !(g.ships && g.ships.length))) return `<span class="st-ic gemc">${Art.icon('gem')}</span>`;
+    if (pv.icon === 'coin' || g.coins) return `<span class="st-ic">${Art.icon('coin')}</span>`;
+    return `<span class="st-ic">${Art.icon('gift')}</span>`;
+  }
+  const storeBadge = b => b ? `<i class="st-badge">${t('st_badge_' + b) || ''}</i>` : '';
+  function storeRow(p) {
+    const owned = storeOwned.includes(p.id) && !p.repeatable;
+    return `<div class="st-card${owned ? ' owned' : ''}">${storeBadge(p.badge)}
+      <div class="st-pv">${prodPreview(p)}</div>
+      <div class="st-info"><b>${esc(prodTitle(p))}</b><small>${esc(prodSub(p))}</small></div>
+      <button class="btn small ${owned ? '' : 'primary'}" data-buy="${esc(p.id)}"${owned ? ' disabled' : ''}>${owned ? '✓ ' + t('st_owned') : usd(p.price_cents)}</button></div>`;
+  }
+  function renderStoreList(list) {
+    list.innerHTML = (storeCat && storeCat.length)
+      ? storeCat.map(storeRow).join('') + (storeDemo ? `<p class="muted small center st-note">${t('st_demo_note')}</p>` : '')
+      : `<p class="muted center">${t('st_empty')}</p>`;
+    list.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyProduct(b.dataset.buy, list); });
+  }
+  async function openStore() {
+    if (!user || user.offline) { toast(t('st_need_online'), 3500); return; }
+    modal(`<div class="st-head"><div style="font-size:34px">🛒</div><h2>${t('store')}</h2></div>
+      <p class="muted small center">${t('st_sub')}</p>
+      ${storeDemo ? `<div class="st-demo">⚠️ ${t('st_demo_banner')}</div>` : ''}
+      <div id="st-list" class="st-list"><p class="muted center">${t('loading')}…</p></div>
+      <div class="st-foot"><button class="btn small" id="st-hist">🧾 ${t('st_history')}</button><button class="btn ghost" id="st-x">${t('close')}</button></div>`, m => {
+      m.querySelector('#st-x').onclick = closeModal;
+      m.querySelector('#st-hist').onclick = openStoreHistory;
+      const list = m.querySelector('#st-list');
+      loadStore(true).then(() => renderStoreList(list)).catch(() => { list.innerHTML = `<p class="muted center">${t('st_err')}</p>`; });
+    });
+  }
+  async function buyProduct(pid, list) {
+    const p = (storeCat || []).find(x => x.id === pid); if (!p) return;
+    const btn = list.querySelector(`[data-buy="${(window.CSS && CSS.escape) ? CSS.escape(pid) : pid}"]`);
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    try {
+      const order = await Net.storeCreateOrder(user, pid);
+      if (order.demo) {
+        // DEMO provider: confirm the order without charging, so purchases can be tested end to end.
+        const r = await Net.storeDemoPay(user, order.order_id);
+        applyStoreGrants(r.grants || p.grants || {});
+        if (!p.repeatable && !storeOwned.includes(pid)) storeOwned.push(pid);
+        toast(t('st_bought', { x: prodTitle(p) }), 3500);
+      } else if (order.checkout_url) {
+        // real provider (Xsolla): open the hosted checkout; its signed webhook grants the item server-side.
+        openExternal(order.checkout_url); toast(t('st_checkout_opened'), 4000);
+      } else { toast(t('st_err'), 3500); }
+    } catch (e) { toast(errText(e), 4000); }
+    await loadStore(true).catch(() => {}); renderStoreList(list);
+  }
+  async function openStoreHistory() {
+    modal(`<div class="st-head"><div style="font-size:30px">🧾</div><h2>${t('st_history_title')}</h2></div>
+      <div id="st-hlist" class="st-hlist"><p class="muted center">${t('loading')}…</p></div>
+      <button class="btn ghost wide" id="sth-x">${t('back')}</button>`, m => {
+      m.querySelector('#sth-x').onclick = openStore;
+      const el = m.querySelector('#st-hlist');
+      Net.storeHistory(user).then(h => {
+        el.innerHTML = (h && h.length) ? h.map(o => {
+          const title = (o.product_title && (o.product_title[I18N.lang] || o.product_title.en)) || o.product_id;
+          let d = o.created_at; try { d = new Date(o.created_at).toLocaleDateString(I18N.lang); } catch (e) {}
+          return `<div class="st-hrow"><div><b>${esc(title)}</b><small>${d} · ${esc(t('st_st_' + o.status) || o.status)}</small></div><span dir="ltr">${usd(o.price_cents)}</span></div>`;
+        }).join('') : `<p class="muted center">${t('st_no_history')}</p>`;
+      }).catch(() => { el.innerHTML = `<p class="muted center">${t('st_err')}</p>`; });
+    });
+  }
+
   // a gift link from the website: it opens the app with a code, the code is redeemed for the signed-in player
   function giftFromUrl(url) {
     try {
@@ -2743,6 +2855,7 @@
     loadGifts(true);
   }
   $('#m-gift').addEventListener('click', () => { Sfx.init(); couponBox(); });
+  $('#m-store').addEventListener('click', () => { Sfx.init(); openStore(); });
   // Choose: every ship you own (secret ones too) - picked from the main menu, not the shop
   function chooseShip() {
     const D = user.data;
