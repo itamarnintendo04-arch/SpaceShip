@@ -2256,7 +2256,12 @@
   // the Updates button: without permission it opens the updates site (SpaceShip Alerts) instead of switching on;
   // returns true when it only switched the setting (so the settings window can redraw)
   async function notifButton() {
-    if (!(await checkNotifPerm())) { closeModal(); openSiteNotify(); return false; }
+    if (!(await checkNotifPerm())) {
+      // native/desktop: push arrives through the SpaceShip Alerts site, so open it to register the device.
+      // the web/PWA copy shows its own browser notifications, so just ask the browser — never open a site.
+      if (IS_APP) { closeModal(); openSiteNotify(); return false; }
+      await setNotify(true); return true;
+    }
     await setNotify(!notifShownOn()); return true;
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user && !user.offline) checkNotifPerm(); });   // back from the phone's settings
@@ -2272,7 +2277,8 @@
     settings.notifAsked = true; saveSettings();
     modal(`<div style="font-size:44px">🔔</div><h2>${t('notif_title')}</h2><p class="muted">${t('notif_body')}</p>
       <button class="btn primary big" id="n-yes">${t('allow')}</button><button class="btn ghost" id="n-no">${t('not_now')}</button>`, m => {
-      m.querySelector('#n-yes').onclick = () => { closeModal(); setNotify(true); openSiteNotify(); };
+      // web/PWA: just turn on browser notifications (no external site). Native/desktop: open SpaceShip Alerts to register push.
+      m.querySelector('#n-yes').onclick = () => { closeModal(); setNotify(true); if (IS_APP) openSiteNotify(); };
       m.querySelector('#n-no').onclick = () => { closeModal(); setNotify(false); };
     });
   }
