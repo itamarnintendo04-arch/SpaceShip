@@ -653,3 +653,32 @@ html[dir="ltr"] [data-back] .ic { transform: scaleX(-1); }
 body.tv-remote :focus { outline: none; }
 body.tv-remote .tv-focus { outline: 3px solid #a78bfa; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(167,139,250,.25); border-radius: 12px; }
 body.tv-remote #t-orient, body.tv-remote #s-orient, body.tv-remote #g-rotate { display: none !important; }   /* a TV is always landscape: no orientation toggle, no "rotate your device" hint */
+
+/* ---- SpaceShip Store (optional real-money purchases) ---- */
+.store-btn { border-color: rgba(250, 204, 21, .5); background: linear-gradient(160deg, rgba(250, 204, 21, .18), var(--panel2)); }
+.st-head { text-align: center; margin-bottom: 4px; }
+.st-head h2 { margin: 2px 0; background: linear-gradient(90deg, var(--g1), var(--g2), var(--g3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.st-demo { margin: 10px 0; padding: 9px 12px; border-radius: 14px; text-align: center; font-weight: 700; font-size: 14px; color: var(--gold); background: rgba(250, 204, 21, .12); border: 1.5px solid rgba(250, 204, 21, .4); }
+.st-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 58vh; overflow-y: auto; padding: 4px 2px; margin: 8px 0; }
+.st-card { position: relative; background: var(--panel); border: 1.5px solid var(--line); border-radius: 18px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.st-card.owned { opacity: .72; }
+.st-badge { position: absolute; top: -8px; inset-inline-start: 10px; font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; color: #0b0720; background: linear-gradient(135deg, var(--gold), var(--pink)); box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.st-pv { height: 76px; display: flex; align-items: center; justify-content: center; }
+.st-pv .st-ship { width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 4px 10px var(--glow)); }
+.st-pv .st-av { font-size: 54px; line-height: 1; }
+.st-pv .st-av svg { width: 60px; height: 60px; }
+.st-pv .st-ic { display: inline-flex; }
+.st-pv .st-ic svg { width: 54px; height: 54px; }
+.st-pv .st-ic.gemc svg { filter: drop-shadow(0 0 8px rgba(34, 211, 238, .6)); }
+.st-info { display: flex; flex-direction: column; gap: 2px; min-height: 36px; }
+.st-info b { font-size: 14px; }
+.st-info small { color: var(--muted); font-size: 12px; }
+.st-card .btn { width: 100%; }
+.st-note { margin: 6px 0 0; }
+.st-foot { display: flex; gap: 8px; margin-top: 8px; }
+.st-foot .btn { flex: 1; }
+.st-hlist { max-height: 60vh; overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+.st-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.st-hrow small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.st-hrow span { font-weight: 800; color: var(--gold); }
+.btn.wide { width: 100%; margin-top: 6px; }
