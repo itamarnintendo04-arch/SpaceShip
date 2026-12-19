@@ -2568,18 +2568,25 @@
   }
   // ---------- SpaceShip Store: optional real-money purchases (ships, skins, effects, items) ----------
   // The game and the download stay free; no ads, no subscriptions. The STORE (catalog + ownership, below)
-  // is deliberately separate from BILLING: a 'demo' provider that never charges (for testing) now, and
-  // Xsolla later via a legally-managed merchant account + a signed server webhook. No card detail ever
-  // touches the game. Works the same on Web, PWA, Capacitor and Electron; ownership syncs across devices.
-  let storeCat = null, storeDemo = true, storeOwned = [];
+  // is deliberately separate from BILLING. Purchases only go live once a real, legally-managed merchant
+  // account (Xsolla) is connected (store_config.provider = 'xsolla', demo = false); until then the store
+  // is browsable but every item says "coming soon" and nothing can be bought. No card detail ever touches
+  // the game. Works the same on Web, PWA, Capacitor and Electron; ownership syncs across devices.
+  // Some products are always on sale; some only show while their event is live (event_key). Not everything
+  // is paid — ships, coins and diamonds are still earned by playing; the store is the optional premium shelf.
+  let storeCat = null, storeProvider = 'demo', storeDemo = true, storeOwned = [];
+  const storeLive = () => storeProvider === 'xsolla' && !storeDemo;   // real purchases are on
   async function loadStore(force) {
     if (!user || user.offline) return null;
     if (storeCat && !force) return storeCat;
     const r = await Net.storeCatalog(user);
-    storeCat = r.products || []; storeDemo = !!r.demo; storeOwned = r.owned || [];
+    storeCat = r.products || []; storeProvider = r.provider || 'demo'; storeDemo = r.demo !== false; storeOwned = r.owned || [];
     applyOwnedStore();   // bring items this account already bought to this device
     return storeCat;
   }
+  // which products to show now: always-on ones, plus event ones whose event is currently live
+  const evMatch = key => runningEvents().some(e => e.local === key || e.tag === key || e.id === key || String(e.id || '').indexOf(key + '-') === 0);
+  const visibleProducts = () => (storeCat || []).filter(p => !p.event_key || evMatch(p.event_key));
   // cross-device sync: entitlements on the server are the source of truth; make sure the ships / skins they
   // unlock are present in this device's save (currency is one-time on purchase, not re-granted here).
   function applyOwnedStore() {
@@ -2598,6 +2605,7 @@
     (g.ships || []).forEach(id => { if (!D.ships.includes(id)) D.ships.push(id); });
     (g.avatars || []).forEach(id => { D.avatars = D.avatars || []; if (!D.avatars.includes(id)) D.avatars.push(id); });
     (g.items || []).forEach(id => { D.items = D.items || []; if (!D.items.includes(id)) D.items.push(id); });
+    if (g.up) { D.up = D.up || {}; for (const k in g.up) D.up[k] = Math.max(D.up[k] || 0, Number(g.up[k]) || 0); }   // special upgrades: raise to the granted level
     const ships = g.ships || []; if (ships.length && Art.SHIPS.some(s => s.id === ships[ships.length - 1])) { D.skin = ships[ships.length - 1]; shipAnim(D.skin); }
     Sfx.init(); Sfx.coin(); save();
     document.querySelectorAll('[data-coins]').forEach(e => { e.innerHTML = walletHtml(D); });
@@ -2611,21 +2619,27 @@
     const pv = p.preview || {}, g = p.grants || {};
     if (pv.ship) return `<img class="st-ship" src="${Art.shipPreview(pv.ship, 120)}" alt="">`;
     if (pv.avatar) return `<span class="st-av">${Art.avatar(pv.avatar)}</span>`;
-    if (pv.icon === 'gem' || (g.gems && !(g.ships && g.ships.length))) return `<span class="st-ic gemc">${Art.icon('gem')}</span>`;
-    if (pv.icon === 'coin' || g.coins) return `<span class="st-ic">${Art.icon('coin')}</span>`;
+    if (pv.icon) return `<span class="st-ic${pv.icon === 'gem' ? ' gemc' : ''}">${Art.icon(pv.icon)}</span>`;
+    if (g.gems && !(g.ships && g.ships.length)) return `<span class="st-ic gemc">${Art.icon('gem')}</span>`;
+    if (g.coins) return `<span class="st-ic">${Art.icon('coin')}</span>`;
     return `<span class="st-ic">${Art.icon('gift')}</span>`;
   }
-  const storeBadge = b => b ? `<i class="st-badge">${t('st_badge_' + b) || ''}</i>` : '';
+  const storeBadge = p => p.event_key ? `<i class="st-badge ev">★ ${t('st_badge_event')}</i>` : (p.badge ? `<i class="st-badge">${t('st_badge_' + p.badge) || ''}</i>` : '');
   function storeRow(p) {
-    const owned = storeOwned.includes(p.id) && !p.repeatable;
-    return `<div class="st-card${owned ? ' owned' : ''}">${storeBadge(p.badge)}
+    const owned = storeOwned.includes(p.id) && !p.repeatable, live = storeLive();
+    let btn;
+    if (owned) btn = `<button class="btn small" disabled>✓ ${t('st_owned')}</button>`;
+    else if (!live) btn = `<button class="btn small soon" disabled><s dir="ltr">${usd(p.price_cents)}</s> · ${t('st_soon')}</button>`;
+    else btn = `<button class="btn small primary" data-buy="${esc(p.id)}">${usd(p.price_cents)}</button>`;
+    return `<div class="st-card${owned ? ' owned' : ''}${p.event_key ? ' ev' : ''}">${storeBadge(p)}
       <div class="st-pv">${prodPreview(p)}</div>
       <div class="st-info"><b>${esc(prodTitle(p))}</b><small>${esc(prodSub(p))}</small></div>
-      <button class="btn small ${owned ? '' : 'primary'}" data-buy="${esc(p.id)}"${owned ? ' disabled' : ''}>${owned ? '✓ ' + t('st_owned') : usd(p.price_cents)}</button></div>`;
+      ${btn}</div>`;
   }
   function renderStoreList(list) {
-    list.innerHTML = (storeCat && storeCat.length)
-      ? storeCat.map(storeRow).join('') + (storeDemo ? `<p class="muted small center st-note">${t('st_demo_note')}</p>` : '')
+    const items = visibleProducts();
+    list.innerHTML = items.length
+      ? items.map(storeRow).join('') + (storeLive() ? '' : `<p class="muted small center st-note">${t('st_soon_note')}</p>`)
       : `<p class="muted center">${t('st_empty')}</p>`;
     list.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyProduct(b.dataset.buy, list); });
   }
@@ -2633,7 +2647,7 @@
     if (!user || user.offline) { toast(t('st_need_online'), 3500); return; }
     modal(`<div class="st-head"><div style="font-size:34px">🛒</div><h2>${t('store')}</h2></div>
       <p class="muted small center">${t('st_sub')}</p>
-      ${storeDemo ? `<div class="st-demo">⚠️ ${t('st_demo_banner')}</div>` : ''}
+      ${storeLive() ? '' : `<div class="st-demo">🔜 ${t('st_soon_banner')}</div>`}
       <div id="st-list" class="st-list"><p class="muted center">${t('loading')}…</p></div>
       <div class="st-foot"><button class="btn small" id="st-hist">🧾 ${t('st_history')}</button><button class="btn ghost" id="st-x">${t('close')}</button></div>`, m => {
       m.querySelector('#st-x').onclick = closeModal;
@@ -2643,19 +2657,16 @@
     });
   }
   async function buyProduct(pid, list) {
+    // purchases are only active once a real merchant account (Xsolla) is connected.
+    if (!storeLive()) { toast(t('st_soon_banner'), 3500); return; }
     const p = (storeCat || []).find(x => x.id === pid); if (!p) return;
     const btn = list.querySelector(`[data-buy="${(window.CSS && CSS.escape) ? CSS.escape(pid) : pid}"]`);
     if (btn) { btn.disabled = true; btn.textContent = '…'; }
     try {
       const order = await Net.storeCreateOrder(user, pid);
-      if (order.demo) {
-        // DEMO provider: confirm the order without charging, so purchases can be tested end to end.
-        const r = await Net.storeDemoPay(user, order.order_id);
-        applyStoreGrants(r.grants || p.grants || {});
-        if (!p.repeatable && !storeOwned.includes(pid)) storeOwned.push(pid);
-        toast(t('st_bought', { x: prodTitle(p) }), 3500);
-      } else if (order.checkout_url) {
-        // real provider (Xsolla): open the hosted checkout; its signed webhook grants the item server-side.
+      if (order.checkout_url) {
+        // open the provider's hosted checkout; its signed webhook grants the item server-side,
+        // then store_catalog reports it owned on every device. The client never confirms payment.
         openExternal(order.checkout_url); toast(t('st_checkout_opened'), 4000);
       } else { toast(t('st_err'), 3500); }
     } catch (e) { toast(errText(e), 4000); }

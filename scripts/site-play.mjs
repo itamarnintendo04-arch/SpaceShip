@@ -54,7 +54,41 @@ html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SpaceShip">
 <link rel="apple-touch-icon" href="icon.png">`);
-html = html.replace('</body>', `<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){setInterval(function(){try{r.update();}catch(e){}},60000);}).catch(function(){});});}</script>
+// Home-Screen gate (ONLY in this /play web copy — never in the native apps, which load www/ directly):
+// the full web game is playable only after it is added to the Home Screen and opened from there
+// (display-mode: standalone). Until then it shows a localized "Add to Home Screen" guide. iOS gets the
+// manual Share-sheet steps; Android/desktop Chromium also get a one-tap Install button.
+const gate = `<style id="ss-gate-css">
+#ss-gate{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:28px 22px;background:#05021a;color:#eef2ff;font-family:system-ui,-apple-system,"Segoe UI",Rubik,Arial,sans-serif}
+#ss-gate .ssg-logo{font-size:60px;line-height:1}
+#ss-gate h2{margin:0;font-size:22px;background:linear-gradient(90deg,#06b6d4,#8b5cf6,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ss-gate p{margin:0;max-width:520px;color:#a5b4fc;line-height:1.5}
+#ss-gate .ssg-steps{color:#eef2ff;font-weight:700;background:rgba(40,32,90,.6);border:1.5px solid rgba(148,130,255,.25);border-radius:16px;padding:12px 16px;max-width:520px}
+#ss-gate button{font:inherit;font-weight:800;font-size:16px;color:#fff;border:0;border-radius:16px;padding:12px 22px;background:linear-gradient(135deg,#06b6d4,#8b5cf6 60%,#ec4899);box-shadow:0 6px 24px rgba(139,92,246,.45);cursor:pointer}
+#ss-gate .ssg-wait{font-size:13px}
+html.ss-gated,html.ss-gated body{overflow:hidden !important}
+</style>
+<div id="ss-gate"><div class="ssg-logo">🚀</div><h2 id="ssg-title"></h2><p id="ssg-body"></p><p class="ssg-steps" id="ssg-steps"></p><button id="ssg-install" style="display:none"></button><p class="ssg-wait" id="ssg-wait"></p></div>
+<script>(function(){
+  function sa(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true||(document.referrer||'').indexOf('android-app://')===0;}catch(e){return false;}}
+  var g=document.getElementById('ss-gate');
+  if(!g)return;
+  if(sa()){ if(g.parentNode)g.parentNode.removeChild(g); return; }
+  document.documentElement.classList.add('ss-gated');
+  try{var s=JSON.parse(localStorage.getItem('ss_settings')||'{}');if(window.I18N)I18N.set(s.lang||I18N.detect());}catch(e){}
+  var T=window.t||function(k){return k;};
+  var ua=navigator.userAgent||'',ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function set(id,k){var el=g.querySelector(id);if(el)el.textContent=T(k);}
+  set('#ssg-title','inst_title');set('#ssg-body','inst_body');set('#ssg-steps',ios?'inst_ios':'inst_android');set('#ssg-wait','inst_wait');
+  try{g.setAttribute('dir',(window.I18N&&I18N.dir)||'ltr');}catch(e){}
+  var btn=g.querySelector('#ssg-install');if(btn){btn.textContent=T('inst_install');var dp=null;
+    window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;btn.style.display='';});
+    btn.onclick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;btn.style.display='none';});}};}
+  if(window.matchMedia){try{matchMedia('(display-mode: standalone)').addEventListener('change',function(ev){if(ev.matches)location.reload();});}catch(e){}}
+})();</script>`;
+
+html = html.replace('</body>', gate + `
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){setInterval(function(){try{r.update();}catch(e){}},60000);}).catch(function(){});});}</script>
 </body>`);
 fs.writeFileSync(OUT + '/index.html', html);
 
