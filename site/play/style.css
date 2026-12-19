@@ -682,3 +682,9 @@ body.tv-remote #t-orient, body.tv-remote #s-orient, body.tv-remote #g-rotate { d
 .st-hrow small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .st-hrow span { font-weight: 800; color: var(--gold); }
 .btn.wide { width: 100%; margin-top: 6px; }
+
+/* store: event items + locked ("soon") buttons */
+.st-badge.ev { background: linear-gradient(135deg, var(--cyan), var(--violet)); color: #061018; }
+.st-card.ev { border-color: rgba(34, 211, 238, .5); background: linear-gradient(170deg, rgba(34, 211, 238, .12), var(--panel)); }
+.btn.small.soon { background: var(--panel); border-color: var(--line); color: var(--muted); cursor: default; opacity: .9; }
+.btn.small.soon s { opacity: .7; }
