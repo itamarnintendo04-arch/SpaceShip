@@ -742,7 +742,7 @@
         <input id="s-vol" type="range" min="1" max="100" step="1" value="${settings.musicVol}" ${settings.music ? '' : 'disabled'}></label>
       ${user.offline ? '' : `<div class="sec"><h3>🔔 ${t('push_title')}</h3><p class="muted small">${t('push_note')}</p>
         <button class="btn small primary" id="s-push">🌐 ${t('push_btn')}</button><div class="row"><small class="muted" id="s-push-st"></small><button class="chip" id="s-push-test">${t('push_test')}</button></div></div>`}
-      <div class="row wrap">${user.offline ? '' : `<button class="btn small" id="s-devices">📱 ${t('my_devices')}</button>`}${!user.offline && !window.SS_TV ? `<button class="btn small" id="s-tv">📺 ${t('tv_connect')}</button>` : ''}<button class="btn small" id="s-support">🛟 ${t('support')}</button></div>
+      <div class="row wrap">${user.offline ? '' : `<button class="btn small" id="s-devices">📱 ${t('my_devices')}</button>`}${!user.offline && !window.SS_TV && window.SS_DEV ? `<button class="btn small" id="s-tv">📺 ${t('tv_connect')}</button>` : ''}<button class="btn small" id="s-support">🛟 ${t('support')}</button></div>
       ${window.Cutscene ? `<button class="btn small" id="s-watch">🎬 ${t('watch_intro')}</button>` : ''}
       <div class="sec look-ui"><h3>🖌️ ${t('ui_design')}</h3><p class="muted small">${t('ui_design_note')}</p>
         <div class="look-grid">${Object.keys(THEMES).map(id => `<button class="look-it ${(THEMES[settings.theme] ? settings.theme : 'galaxy') === id ? 'on' : ''}" data-theme-id="${id}"><span class="theme-sw" style="background:radial-gradient(circle at 70% 20%, ${THEMES[id].bg[0]}, ${THEMES[id].bg[2]})"><i style="background:linear-gradient(90deg, ${THEMES[id].g.join(', ')})"></i></span><small>${t('th_' + id)}</small></button>`).join('')}</div>
