@@ -23,6 +23,7 @@
     "@capacitor/screen-orientation": "^6.0.4",
     "@capacitor/share": "^6.0.4",
     "@capgo/capacitor-autofill-save-password": "^6.0.2",
+    "@capgo/capacitor-updater": "^6.54.12",
     "@supabase/supabase-js": "^2.45.4"
   },
   "devDependencies": {

@@ -3466,6 +3466,10 @@
     claimSecretToken(); setTimeout(claimLinkGift, 1200); setTimeout(claimClubLink, 1400); setTimeout(syncPushPrefs, 2000); setTimeout(registerDevice, 2500);
   }
   const renders = { register: renderRegister, tvpair: renderTvpair, menu: renderMenu, levels: renderLevels, shop: renderShop, friends: renderFriends, board: renderBoard, coop: renderCoop };
+  // Over-the-air updates (native apps only): @capgo/capacitor-updater is in auto-update mode and pulls the newest
+  // web bundle from the server (/api/ota) in the background, applying it on the next launch. We MUST tell it the app
+  // booted fine, or it rolls back to the previous bundle after a timeout. No-op on web/PWA (which self-update via SW).
+  if (NATIVE && Cap.CapacitorUpdater) { try { Cap.CapacitorUpdater.notifyAppReady(); } catch (e) {} }
   icons(); I18N.apply(); $('#r-lang').innerHTML = langLabel();
   setTimeout(() => loadEvents(true), 1200);
   // web: returning from Google's sign-in page (?code=…)

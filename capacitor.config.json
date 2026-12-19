@@ -2,5 +2,16 @@
   "appId": "com.spaceship.game",
   "appName": "SpaceShip",
   "webDir": "www",
-  "android": { "backgroundColor": "#05021a" }
+  "android": { "backgroundColor": "#05021a" },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": true,
+      "updateUrl": "https://spaceship-site.vercel.app/api/ota",
+      "statsUrl": "",
+      "channelUrl": "",
+      "directUpdate": false,
+      "resetWhenUpdate": true,
+      "autoDeletePrevious": true
+    }
+  }
 }

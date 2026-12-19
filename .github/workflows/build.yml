@@ -104,6 +104,28 @@ jobs:
             echo "no /play changes"
           fi
 
+  # OTA web bundle: zip the web layer (www) at this build's version and attach it to the release, so the native
+  # apps can pull it over the air via @capgo/capacitor-updater (see site/api/ota.js). Only the web assets are
+  # swapped on the device; the native shell never changes, which keeps OTA within the app stores' rules.
+  web-bundle:
+    needs: release
+    if: ${{ github.ref_type == 'branch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run vendor
+      - run: echo "window.SS_VERSION = '${{ needs.release.outputs.version }}'; window.SS_DOMAIN = '${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}';" > www/js/version.js
+      - name: Zip the web bundle (index.html at the zip root)
+        run: cd www && zip -qr "../SpaceShip-www-${{ needs.release.outputs.version }}.zip" . -x '*.map' && cd ..
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.release.outputs.tag }}
+          files: SpaceShip-www-*.zip
+          fail_on_unmatched_files: true
+
   android:
     needs: release
     runs-on: ubuntu-latest
