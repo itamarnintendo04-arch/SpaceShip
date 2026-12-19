@@ -105,6 +105,11 @@
     redeemCoupon: (u, code) => rpc('redeem_coupon', { p_id: u.id, p_secret: u.secret, p_code: code }),
     freeGifts: (u) => rpc('free_gifts', { p_id: u.id, p_secret: u.secret }),
     unlockWorldGift: (u, world) => rpc('unlock_world_gift', { p_id: u.id, p_secret: u.secret, p_world: world }),
+    // SpaceShip Store: catalog + ownership, create a (not-yet-paid) order, demo-pay, and purchase history.
+    storeCatalog: u => rpc('store_catalog', { p_id: u.id, p_secret: u.secret }),
+    storeCreateOrder: (u, product) => rpc('store_create_order', { p_id: u.id, p_secret: u.secret, p_product: product }),
+    storeDemoPay: (u, order) => rpc('store_demo_pay', { p_id: u.id, p_secret: u.secret, p_order: order }),
+    storeHistory: u => rpc('store_history', { p_id: u.id, p_secret: u.secret }),
     sendPartyMessage: (u, party, body) => rpc('send_party_message', { p_id: u.id, p_secret: u.secret, p_party: party, p_body: body }),
     searchParties: (u, q) => rpc('search_parties', { p_id: u.id, p_secret: u.secret, p_q: q || '' }),
     joinParty: (u, id, code) => rpc('join_party', { p_id: u.id, p_secret: u.secret, p_party: id || null, p_code: code || null }),
