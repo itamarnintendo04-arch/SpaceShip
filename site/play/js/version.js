@@ -1,1 +1,1 @@
-window.SS_VERSION = 'dev'; window.SS_DOMAIN = 'spaceship-site.vercel.app';
+window.SS_VERSION = '1.1.134'; window.SS_DOMAIN = 'spaceship-site.vercel.app';
