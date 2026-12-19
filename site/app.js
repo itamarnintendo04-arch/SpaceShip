@@ -61,7 +61,8 @@
   // iPhone / iPad: the easy install is "Add to Home Screen" (the full PWA at /play). Device-detected -
   // only iOS sees these; the signed-build button is hidden there. Other devices keep their own downloads.
   if (device === 'ios') {
-    const pwa = $('dl-pwa'), pwaTry = $('dl-pwa-try'), iosBig = $('dl-ios'), guide = $('ios-guide');
+    const pwa = $('dl-pwa'), pwaTry = $('dl-pwa-try'), iosBig = $('dl-ios'), guide = $('ios-guide'), heroPwa = $('hero-pwa');
+    if (heroPwa) heroPwa.classList.remove('hidden');   // top CTA, right under Download: opens /play, which shows the Add-to-Home-Screen guide
     if (pwa) { pwa.classList.remove('hidden'); pwa.addEventListener('click', () => guide && guide.classList.remove('hidden')); }
     if (pwaTry) pwaTry.classList.remove('hidden');
     if (iosBig) iosBig.classList.add('hidden');   // the signed .ipa button is for sideloaders; PWA is the path
