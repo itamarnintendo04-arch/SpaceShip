@@ -58,6 +58,15 @@
   }
 
   if (device) { const c = document.querySelector('.dl[data-plat="' + device + '"]'); if (c) { c.classList.add('mine'); c.parentNode.prepend(c); } }
+  // iPhone / iPad: the easy install is "Add to Home Screen" (the full PWA at /play). Device-detected -
+  // only iOS sees these; the signed-build button is hidden there. Other devices keep their own downloads.
+  if (device === 'ios') {
+    const pwa = $('dl-pwa'), pwaTry = $('dl-pwa-try'), iosBig = $('dl-ios'), guide = $('ios-guide');
+    if (pwa) { pwa.classList.remove('hidden'); pwa.addEventListener('click', () => guide && guide.classList.remove('hidden')); }
+    if (pwaTry) pwaTry.classList.remove('hidden');
+    if (iosBig) iosBig.classList.add('hidden');   // the signed .ipa button is for sideloaders; PWA is the path
+    if (guide) guide.addEventListener('click', (e) => { if (e.target === guide || e.target.id === 'ig-x') guide.classList.add('hidden'); });
+  }
   // the browser demo, right under the download button of the visitor's own device (every card when the device is unknown)
   (device ? [document.querySelector('.dl[data-plat="' + device + '"]')] : [...document.querySelectorAll('.dl')]).forEach(c => {
     if (!c || c.querySelector('.btn.demo')) return;

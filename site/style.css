@@ -219,3 +219,12 @@ details p { margin: 0 0 16px; color: var(--muted); }
 .studio-about .sa-logo svg { width: 120px; height: 75px; flex: none; }
 .copy a { color: inherit; }
 @media (max-width: 640px) { .studio-about { flex-direction: column; text-align: center; } }
+
+/* iPhone "Add to Home Screen" guide overlay */
+.ios-guide { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(5, 2, 26, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.ig-card { position: relative; width: min(420px, 100%); background: var(--card, #120a2e); border: 1px solid var(--cyan, #22d3ee); border-radius: 18px; padding: 26px 20px; text-align: center; }
+.ig-card h3 { margin: 10px 0 6px; }
+.ig-steps { text-align: start; color: var(--muted, #a3a3c2); line-height: 1.7; margin: 12px 0 16px; padding-inline-start: 20px; }
+.ig-steps li { margin: 6px 0; }
+.ig-steps b { color: #fff; }
+.ig-x { position: absolute; top: 8px; inset-inline-end: 12px; background: none; border: 0; color: var(--muted, #a3a3c2); font-size: 20px; line-height: 1; cursor: pointer; }

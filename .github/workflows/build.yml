@@ -76,6 +76,34 @@ jobs:
             | macOS | `SpaceShip-…-mac.dmg` (first launch: right-click → Open) |
             | iPhone / iPad | `SpaceShip-iOS-unsigned.ipa` (unsigned, install with Sideloadly / AltStore) |
 
+  # Refresh the full installable web app (/play) to this build's version and push it to the branch.
+  # The commit only touches site/** (paths-ignored, and a GITHUB_TOKEN push never retriggers a workflow),
+  # so there is no build loop; Vercel just redeploys the fresh /play. This is what makes the PWA update on its own.
+  web-pwa:
+    needs: release
+    if: ${{ github.ref_type == 'branch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v5
+        with: { node-version: 20 }
+      - env:
+          IOS_ASSOCIATED_DOMAIN: ${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}
+        run: |
+          echo "window.SS_VERSION = '${{ needs.release.outputs.version }}'; window.SS_DOMAIN = '$IOS_ASSOCIATED_DOMAIN';" > www/js/version.js
+          node scripts/site-play.mjs
+          if [ -n "$(git status --porcelain site/play)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site/play
+            git commit -m "chore(web): refresh /play PWA to ${{ needs.release.outputs.version }}"
+            for i in 1 2 3 4; do git push origin HEAD:${{ github.ref_name }} && break; [ $i = 4 ] && exit 1; git pull --rebase origin ${{ github.ref_name }} || true; sleep $((i*5)); done
+          else
+            echo "no /play changes"
+          fi
+
   android:
     needs: release
     runs-on: ubuntu-latest
