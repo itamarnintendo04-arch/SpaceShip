@@ -49,6 +49,21 @@ if (existsSync(manifest)) {
   }
 }
 
+// Android: a plugin dependency (Capgo updater -> androidx.work 2.10.x) now requires compiling against
+// Android API 35, so the generated project's default compileSdk 34 fails the AAR metadata check.
+// Bump compileSdkVersion to 35 (targetSdk/minSdk left as-is, so no runtime-behavior change).
+{
+  const vars = 'android/variables.gradle';
+  if (existsSync(vars)) {
+    let g = readFileSync(vars, 'utf8');
+    const bumped = g.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 35');
+    if (bumped !== g) {
+      writeFileSync(vars, bumped);
+      console.log('android: compileSdkVersion bumped to 35 (androidx.work 2.10 needs API 35)');
+    }
+  }
+}
+
 const plist = 'ios/App/App/Info.plist';
 // iOS: declare the .slk type (com.spaceship.game.slk) so Files, Mail and the share sheet know it and open it in SpaceShip
 if (existsSync(plist)) {
