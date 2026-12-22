@@ -189,7 +189,8 @@ Deno.serve(async (req) => {
       const { data, error } = await db.rpc('email_login_start_by_email', { p_email: b.email });
       if (error) return json({ error: error.message }, 400);
       if (!data) return json({ ok: true, found: false });
-      await mail(data.email, L, L.loginSub, L.loginHead, L.loginIntro(data.name), data.code);
+      // Fixed-code accounts (data.nomail) skip the real email and go straight to the code screen.
+      if (!data.nosend) await mail(data.email, L, L.loginSub, L.loginHead, L.loginIntro(data.name), data.code);
       return json({ ok: true, found: true });
     }
     return json({ error: 'bad_action' }, 400);
