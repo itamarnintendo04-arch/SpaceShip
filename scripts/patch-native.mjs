@@ -52,6 +52,7 @@ if (existsSync(manifest)) {
 // Android: a plugin dependency (Capgo updater -> androidx.work 2.10.x) now requires compiling against
 // Android API 35, so the generated project's default compileSdk 34 fails the AAR metadata check.
 // Bump compileSdkVersion to 35 (targetSdk/minSdk left as-is, so no runtime-behavior change).
+// Note: Google Play is also moving to require apps to target/compile against API 35.
 {
   const vars = 'android/variables.gradle';
   if (existsSync(vars)) {
