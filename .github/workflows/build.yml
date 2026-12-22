@@ -223,7 +223,15 @@ jobs:
       - run: npm ci
       - run: npm run vendor
       - run: echo "window.SS_VERSION = '${{ needs.release.outputs.version }}'; window.SS_DOMAIN = '${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}';" > www/js/version.js
-      - run: npx cap add ios && node scripts/patch-native.mjs
+      - name: Add iOS platform (bump deployment target for the Capgo updater pod)
+        run: |
+          # cap add runs pod install, which fails because the Capgo updater pod needs iOS >= 13.4
+          # while Capacitor scaffolds the Podfile at 13.0. Let it scaffold, bump the Podfile to 14.0,
+          # then the later `cap sync ios` installs the pods against the higher target.
+          npx cap add ios || echo "cap add: initial pod install failed (expected on the 13.0/13.4 gap); patching Podfile"
+          test -f ios/App/Podfile || { echo "Podfile was not generated"; exit 1; }
+          perl -i -pe "s/platform :ios, '[0-9.]+'/platform :ios, '14.0'/" ios/App/Podfile
+          node scripts/patch-native.mjs
         env:
           # optional repo variable: links the app to the website for Apple Passwords (see README)
           IOS_ASSOCIATED_DOMAIN: ${{ vars.IOS_ASSOCIATED_DOMAIN || 'spaceship-site.vercel.app' }}
