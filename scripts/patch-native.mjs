@@ -49,18 +49,20 @@ if (existsSync(manifest)) {
   }
 }
 
-// Android: a plugin dependency (Capgo updater -> androidx.work 2.10.x) now requires compiling against
-// Android API 35, so the generated project's default compileSdk 34 fails the AAR metadata check.
-// Bump compileSdkVersion to 35 (targetSdk/minSdk left as-is, so no runtime-behavior change).
-// Note: Google Play is also moving to require apps to target/compile against API 35.
+// Android: the current plugin set pulls newer Google/AndroidX libraries than the Capacitor-generated
+// project targets by default. androidx.work 2.10.x requires compiling against API 35, and
+// play-services-tasks 18.4.x requires minSdk 23. Bump both in the generated android/variables.gradle.
+// minSdk 23 only drops Android 5.x (API 22 and below, a negligible share); targetSdk is left as-is.
 {
   const vars = 'android/variables.gradle';
   if (existsSync(vars)) {
-    let g = readFileSync(vars, 'utf8');
-    const bumped = g.replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 35');
-    if (bumped !== g) {
-      writeFileSync(vars, bumped);
-      console.log('android: compileSdkVersion bumped to 35 (androidx.work 2.10 needs API 35)');
+    const g = readFileSync(vars, 'utf8');
+    const out = g
+      .replace(/compileSdkVersion\s*=\s*\d+/, 'compileSdkVersion = 35')
+      .replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 23');
+    if (out !== g) {
+      writeFileSync(vars, out);
+      console.log('android: compileSdk=35, minSdk=23 (androidx.work 2.10 / play-services-tasks 18.4 need them)');
     }
   }
 }
