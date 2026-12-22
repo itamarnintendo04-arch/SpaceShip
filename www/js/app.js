@@ -2872,7 +2872,12 @@
     loadGifts(true);
   }
   $('#m-gift').addEventListener('click', () => { Sfx.init(); couponBox(); });
-  $('#m-store').addEventListener('click', () => { Sfx.init(); openStore(); });
+  // Store stays hidden from players until a payment provider (Xsolla) is connected; dev-only for now.
+  const mStoreBtn = $('#m-store');
+  if (mStoreBtn) {
+    if (window.SS_DEV) mStoreBtn.addEventListener('click', () => { Sfx.init(); openStore(); });
+    else mStoreBtn.style.display = 'none';
+  }
   // Choose: every ship you own (secret ones too) - picked from the main menu, not the shop
   function chooseShip() {
     const D = user.data;
